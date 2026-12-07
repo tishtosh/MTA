@@ -291,6 +291,10 @@ export function buildPagesSite() {
         "  X-Content-Type-Options: nosniff",
         "  Referrer-Policy: no-referrer",
     ]);
+    fs.writeFileSync(path.join(dir, "_redirects"), [
+        "/likestop / 301",
+        "/likestop.html / 301",
+    ].join("\n") + "\n");
     return dir;
 }
 
@@ -333,7 +337,7 @@ function toPosix(value) {
     return value.split(path.sep).join("/");
 }
 
-export function writeWorkerConfig(enabled) {
+export function writeWorkerConfig(enabled, analyticsEnabled = true) {
     fs.mkdirSync(SERVER_DIR, { recursive: true });
     const state = loadState();
     if (!state.kvNamespaceId) {
@@ -363,6 +367,14 @@ export function writeWorkerConfig(enabled) {
         `id = ${JSON.stringify(state.kvNamespaceId)}`,
         "",
     ];
+    if (analyticsEnabled && (!config.analytics || config.analytics.enabled !== false)) {
+        lines.push(
+            "[[analytics_engine_datasets]]",
+            `binding = ${JSON.stringify((config.analytics && config.analytics.binding) || "ANALYTICS")}`,
+            `dataset = ${JSON.stringify((config.analytics && config.analytics.dataset) || "likestop_analytics")}`,
+            "",
+        );
+    }
     fs.writeFileSync(WRANGLER_CONFIG, lines.join("\n"));
     return WRANGLER_CONFIG;
 }
@@ -382,9 +394,18 @@ function extractWorkerUrl(output) {
 
 export function deployWorker(enabled) {
     requireWorkerEntry();
-    writeWorkerConfig(enabled);
-    const result = wrangler(["deploy"], { cwd: SERVER_DIR, capture: true });
-    const url = extractWorkerUrl(combinedOutput(result)) || fallbackWorkerUrl();
+    writeWorkerConfig(enabled, true);
+    let result = wrangler(["deploy"], { cwd: SERVER_DIR, capture: true, allowFailure: true });
+    let output = combinedOutput(result);
+    if (result.status !== 0 && /no_access_to_analytics_engine|10089/i.test(output)) {
+        console.warn("Analytics Engine is not enabled for this account; deploying without the ANALYTICS binding.");
+        writeWorkerConfig(enabled, false);
+        result = wrangler(["deploy"], { cwd: SERVER_DIR, capture: true });
+        output = combinedOutput(result);
+    } else if (result.status !== 0) {
+        throw new Error(`wrangler deploy failed\n${output.trim()}`);
+    }
+    const url = extractWorkerUrl(output) || fallbackWorkerUrl();
     if (!url) throw new Error("Worker deployed but no workers.dev URL was found");
     const expected = normalizeOrigin(config.worker.publicUrl);
     if (expected && expected !== url) {

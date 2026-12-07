@@ -117,6 +117,14 @@ t("A3b no prediction + schedule → time + not seen", (() => {
     html.includes('<ul class="bt-stoplist" hidden>') && !html.includes("<ol") &&
     html.includes('class="bt-stop-item" role="button" tabindex="0" data-stop="a"') &&
     !/\d+\.\s/.test(html));
+  {
+    const actions = ctx.routeActionsHtml("bus", "M1", "a", "A", "b", "B",
+      '<span class="next-stops-label">Next stops…</span>');
+    const aStop = actions.indexOf("See stop");
+    const aRoute = actions.indexOf("See route");
+    const aNext = actions.indexOf("Next stops");
+    t("D5b expanded route actions order", aStop >= 0 && aStop < aRoute && aRoute < aNext);
+  }
   t("D6 route badge carries the stop-list chevron; no separate button",
     html.includes('bt-allstops') && html.includes('bt-chevron') &&
     !html.includes("View all stops") &&

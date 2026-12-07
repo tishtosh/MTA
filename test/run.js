@@ -18,6 +18,7 @@ const SUITES = [
   ["boarddrawtest.js"],    // piece 7a: SVG board drawing
   ["metrotest.js"],        // Metro live/scheduled row merging
   ["nyctest.js"],          // NYC phase 0: GTFS-RT decode + rail provider
+  ["stockholmtest.js"],    // Stockholm: static SL data + Transport API normalization
   ["centeringtest.js"],    // piece 12: narrow-screen centering
   ["fullpagetest.js", "1002130"],   // piece 13: whole page, live C87/D72 captures
   ["fullpagetest.js", "1002135"],   // piece 13: whole page, opposite corner

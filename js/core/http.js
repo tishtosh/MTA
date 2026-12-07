@@ -62,9 +62,11 @@
             const ctl = new AbortController();
             const timer = setTimeout(() => ctl.abort(), timeoutMs);
             try {
+                const identity = typeof Likestop !== "undefined" && Likestop.anonId
+                    ? { "X-Likestop-Id": Likestop.anonId } : null;
                 const res = await fetch(`${url}?${qs}`, {
                     signal: ctl.signal,
-                    headers: headers || undefined,
+                    headers: Object.assign({}, identity, headers || {}),
                 });
                 if (binary) {
                     const buf = await res.arrayBuffer();

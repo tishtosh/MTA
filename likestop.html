@@ -382,7 +382,7 @@
         .bookmark-card.dragging { opacity: .55; }
         .bookmark-card .board-shortcuts { top: 8px; right: 10px; }
         .bookmark-card .fav-star {
-            padding: 4px 5px; border-radius: 4px; font-size: 14px;
+            padding: 4px 5px; border-radius: 4px; font-size: 16.8px;
             color: #8a6f69; background: none;
         }
         .bookmark-card .fav-star:hover { color: #2c1a16; background: rgba(0,0,0,.06); }
@@ -420,8 +420,18 @@
 
         /* shortcut buttons keep the header compact on phones */
         .nav-shortcut i { font-size: 2em; width: 46px; color: #3f2b1e; }
-        .nav-shortcut { position: relative; }
+        .nav-shortcut { position: relative; border-radius: 8px; }
         .nav-shortcut:hover i, .add-fav-btn:hover i { color: #241710; }
+        .nav-shortcut.nav-active { background: rgba(0, 0, 0, .07); }
+        .nav-shortcut.nav-active i { color: var(--city-accent, #2e7d32); }
+        .navicon.nav-flash i { animation: nav-flash .45s ease; }
+        @keyframes nav-flash {
+            0%, 100% { transform: scale(1); color: inherit; }
+            40% { transform: scale(1.28); color: var(--city-accent, #2e7d32); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .navicon.nav-flash i { animation: none; }
+        }
         .nav-back i { font-size: 1.5em; width: 34px; color: #3f2b1e; }
         .nav-back:hover:not(:disabled) i { color: #241710; }
         .nav-back:disabled i { color: #cdbfb2; }
@@ -1021,7 +1031,7 @@
         .board-shortcut {
             background: none; border: 0; border-radius: 4px;
             padding: 4px 5px; color: #9fb0c7; cursor: pointer;
-            font-size: 13px; line-height: 1;
+            font-size: 15.6px; line-height: 1;
         }
         .board-shortcut:hover { color: #fff; background: rgba(255,255,255,.12); }
         .board-shortcut:focus-visible { outline: 2px solid #8ce99a; outline-offset: 1px; }
@@ -1224,6 +1234,13 @@
         @media (max-width: 340px) {
             .refresh-copy { display: none; }
         }
+        .data-credit {
+            max-width: 960px; margin: 24px auto 40px; padding: 0 12px;
+            font: 11px/1.45 system-ui, -apple-system, sans-serif;
+            color: #6b7280; text-align: center;
+        }
+        .data-credit[hidden] { display: none; }
+        .data-credit a { color: inherit; text-decoration: underline; }
 
     </style>
 </head>
@@ -1249,14 +1266,11 @@
                 <button id="cityMark" class="city-mark" type="button" title="City and settings"
                         aria-haspopup="menu" aria-expanded="false" aria-controls="cityMenu"
                         aria-label="City and settings"></button>
-                <button id="btnNearby" class="navicon nav-shortcut" title="Nearby stops" aria-label="Nearby stops">
-                    <i class="icon icon-map-pin-question icon-xl" aria-hidden="true"></i>
-                </button>
-                <button id="btnSearch" class="navicon nav-shortcut" title="Search stops and lines" aria-label="Search stops and lines">
-                    <i class="icon icon-search icon-xl" aria-hidden="true"></i>
-                </button>
                 <button id="btnBack" class="navicon nav-back" title="Back" aria-label="Back" disabled>
                     <i class="icon icon-circle-arrow-left" aria-hidden="true"></i>
+                </button>
+                <button id="btnFav" class="navicon nav-shortcut" title="All likes" aria-label="Show all likes">
+                    <i class="icon icon-heart icon-xl" aria-hidden="true"></i>
                 </button>
                 <button id="btnHome" class="navicon nav-shortcut" title="Home stop" aria-label="Go to home stop">
                     <i class="icon icon-home icon-xl" aria-hidden="true"></i>
@@ -1269,8 +1283,11 @@
                 </button>
             </div>
             <div class="d-flex align-items-center" style="gap: 4px">
-                <button id="btnFav" class="navicon nav-shortcut" title="All likes" aria-label="Show all likes">
-                    <i class="icon icon-heart icon-xl" aria-hidden="true"></i>
+                <button id="btnNearby" class="navicon nav-shortcut" title="Nearby stops" aria-label="Nearby stops">
+                    <i class="icon icon-map-pin-question icon-xl" aria-hidden="true"></i>
+                </button>
+                <button id="btnSearch" class="navicon nav-shortcut" title="Search stops and lines" aria-label="Search stops and lines">
+                    <i class="icon icon-search icon-xl" aria-hidden="true"></i>
                 </button>
                 <div class="refresh-cue live" id="refreshCue">
                     <div class="refresh-ring" aria-hidden="true">
@@ -1409,6 +1426,8 @@
     </div>
 </div>
 
+<footer id="dataCredit" class="data-credit" hidden></footer>
+
 <div id="hovertip" class="hovertip" hidden></div>
 
 <!-- City adapters: transport + normalization + theme/icons. No build step. -->
@@ -1419,6 +1438,9 @@
 <script src="js/cities/dc.js"></script>
 <script src="js/cities/boston.js"></script>
 <script src="js/cities/london.js"></script>
+<script src="js/cities/stockholm-data.js"></script>
+<script src="js/cities/stockholm-sites.js"></script>
+<script src="js/cities/stockholm.js"></script>
 <script src="js/cities/nyc-data.js"></script>
 <script src="js/cities/nyc.js"></script>
 <script src="js/ui/icons.js"></script>
@@ -1440,6 +1462,40 @@ function startApp() {
         return;
     }
     renderBookmarkList("fav");
+}
+
+function trackEvent(event, extra) {
+    try {
+        if (!location || !/^https?:$/.test(location.protocol || "")) return;
+        const base = Likestop.API_BASE && Likestop.API_BASE.track;
+        if (!base) return;
+        const params = new URLSearchParams({
+            event,
+            id: Likestop.anonId || "",
+            city: typeof city !== "undefined" ? city : "",
+            mode: typeof mode !== "undefined" ? mode : "",
+            path: (location && (location.pathname + location.search)) || "",
+            referrer: (document && document.referrer) || "",
+        });
+        for (const [key, value] of Object.entries(extra || {})) {
+            if (value != null && value !== "") params.set(key, String(value));
+        }
+        fetch(`${base}?${params.toString()}`, {
+            method: "GET",
+            keepalive: true,
+            mode: "cors",
+        }).catch(() => {});
+    } catch (e) { /* analytics must never affect the app */ }
+}
+
+function trackPageView() {
+    let last = 0;
+    try { last = Number(sessionStorage.getItem("likestop_visit_at")) || 0; } catch (e) { /* no storage */ }
+    const now = Date.now();
+    const newVisit = !last || now - last > 30 * 60000;
+    try { sessionStorage.setItem("likestop_visit_at", String(now)); } catch (e) { /* session-only */ }
+    if (newVisit) trackEvent("visit");
+    trackEvent("page_view");
 }
 
 // The 20010 corner (Cleveland Park), for building ?busstop= links:
@@ -1479,7 +1535,7 @@ let mapsProvider = readMapsProvider();
 const TOPOLOGY_TTL_MS = 24 * 60 * 60 * 1000;
 const CONNECTION_TTL_MS = 24 * 60 * 60 * 1000;
 const API_MEMO_MS = 6000;
-const CACHE_PREFIX = "mta_cache_v4_";
+const CACHE_PREFIX = "mta_cache_v5_";
 
 function cacheStorageKey(name) {
     return `${CACHE_PREFIX}${city}_${name}`;
@@ -1873,6 +1929,43 @@ function ensureAirportDefaults() {
     return added;
 }
 
+function ensureCityDefaults(force) {
+    const cfg = cityCfg();
+    const home = cfg.homeDefaults || [];
+    const work = cfg.workDefaults || [];
+    if (!home.length && !work.length) return [];
+    const flag = `mta_defaults_${cfg.storageKey || cfg.id}`;
+    try {
+        if (!force && localStorage.getItem(flag)) return [];
+    } catch (e) { /* no storage: seed once per session */ }
+    const added = [];
+    for (const [slot, defaults] of [["home", home], ["work", work]]) {
+        if (!defaults.length) continue;
+        const kinds = new Set(defaults.map(e => e.kind === "bus" ? "bus" : "metro"));
+        for (const kind of kinds) {
+            const cur = readShortcutsFor(kind);
+            const list = shortcutList(cur[slot]).map(e => Object.assign({}, e));
+            if (list.length && !force) continue;
+            for (const e of defaults) {
+                if ((e.kind === "bus" ? "bus" : "metro") !== kind) continue;
+                if (list.some(x => String(x.id) === String(e.id))) continue;
+                const row = { id: String(e.id), name: e.name || "", route: e.route || "" };
+                list.push(row);
+                added.push({ kind, id: row.id, name: row.name, route: row.route });
+            }
+            cur[slot] = list;
+            writeShortcutsFor(kind, cur);
+        }
+    }
+    if (added.length) {
+        for (const e of added) if (!isLike(e.kind, e.id)) likes.push(e);
+        writeLikes();
+        shortcuts = readShortcutCookie();
+    }
+    try { localStorage.setItem(flag, "1"); } catch (e) { /* session-only */ }
+    return added;
+}
+
 function resetLikes() {
     // Clear Home / Work / Airport shortcuts first, then reseed the airport
     // defaults (which are also likes).
@@ -1887,6 +1980,7 @@ function resetLikes() {
     for (const slot of ["home", "work", "airport"]) writeBookmarkOrder(slot, []);
     shortcuts = readShortcutCookie();
     ensureAirportDefaults();
+    ensureCityDefaults(true);
     // The city's default like (Dulles in DC) is also an Airport bookmark.
     const defFav = defaultLike();
     const defList = slotEntries(defFav.kind, "airport");
@@ -1906,6 +2000,8 @@ function resetLikes() {
     };
     add(defaultLike());
     for (const e of allSlotEntries("airport")) add(e);
+    for (const e of allSlotEntries("home")) add(e);
+    for (const e of allSlotEntries("work")) add(e);
     likes = list;
     writeLikes();
     updateShortcutNav();
@@ -2372,6 +2468,16 @@ function buildBoardRows(anchorId, predictions, routeDetails, posRows) {
         v.first = v.mins.length ? v.mins[0] : 0;
         v.vehicles = [...new Set(v.vehicles)];
         v.pattern = matchPattern((routeDetails || {})[v.route] || null, v.rep, posRows);
+        const patternFallback = typeof cityCapability === "function" &&
+            cityCapability("patternFallback");
+        if (patternFallback && routeDetails && routeDetails[v.route] &&
+            (!v.pattern || !containsStopId(v.pattern, anchor))) {
+            const dirs = routeDetails[v.route].directions || [];
+            const h = normHeads(v.heads || v.dir);
+            v.pattern = dirs.find(d => containsStopId(d, anchor) && h && normHeads(d.heads) === h)
+                || dirs.find(d => containsStopId(d, anchor))
+                || v.pattern;
+        }
         if (v.dirNum == null && v.pattern && v.pattern.dirNum) v.dirNum = v.pattern.dirNum;
         if (v.pattern && containsStopId(v.pattern, anchor)) {
             v.kind = "track";
@@ -2740,10 +2846,16 @@ function modeIconHtml(metro, commuter, route) {
     return iconHtml(metro ? "train" : "bus");
 }
 
+function modeIconColor(color) {
+    if (!color) return "";
+    return badgeTextColor(color) === "#111" ? "#111" : color;
+}
+
 function nearbyModeIcon(metro, commuter, color, drag, route) {
     const base = commuter ? "Commuter rail" : metro ? "Train" : "Bus";
     const label = drag ? `${base} — drag to reorder` : base;
-    const style = metro && color ? ` style="color:${esc(color)}"` : "";
+    const iconColor = modeIconColor(color);
+    const style = metro && iconColor ? ` style="color:${esc(iconColor)}"` : "";
     return `<span class="nearby-mode-icon${commuter ? " commuter-rail-icon" : ""}${drag ? " bookmark-drag" : ""}"${style} role="img" aria-label="${label}" title="${label}">`
         + modeIconHtml(metro, commuter, route)
         + `</span>`;
@@ -3616,6 +3728,7 @@ const CITY_MARK_IMG = {
     dc: "img/dc.svg",
     boston: "img/MBTA.svg",
     london: "img/london.svg",
+    stockholm: "img/stockholm.svg",
     nyc: "img/nyc.png",
 };
 
@@ -3657,6 +3770,16 @@ function setCityMenuOpen(open) {
 
 // Cities with no bus feed (NYC in phase 0) hide the Bus section and stay in
 // Metro mode; the provider's bus calls return empty results rather than throw.
+function renderDataCredit() {
+    const el = document.getElementById("dataCredit");
+    if (!el) return;
+    const stockholm = cityCfg().id === "stockholm";
+    el.hidden = !stockholm;
+    el.innerHTML = stockholm
+        ? 'Real-time and timetable data from <a href="https://www.trafiklab.se/" target="_blank" rel="noopener">Trafiklab.se</a> (SL / Trafiklab.se and Arlanda Express).'
+        : "";
+}
+
 function applyCityCapabilities() {
     const cfg = cityCfg();
     const hasBus = cfg.capabilities.bus !== false;
@@ -3671,6 +3794,7 @@ function applyCityCapabilities() {
     if (gFavCommuterHeader) gFavCommuterHeader.hidden = !hasCommuter;
     if (gCommuterSectionLabel) gCommuterSectionLabel.textContent = commuterSectionName();
     if (gFavCommuterBody && !hasCommuter) gFavCommuterBody.hidden = true;
+    renderDataCredit();
 }
 
 function setCity(next, opts) {
@@ -3680,11 +3804,14 @@ function setCity(next, opts) {
         return;
     }
     const keepView = !!(opts && opts.keepView);
+    const previousCity = city;
     city = next;
     writeCityCookie();
+    trackEvent("city_switch", { from: previousCity, to: next });
     likes = readLikes();
     shortcuts = readShortcutCookie();
     ensureAirportDefaults();
+    ensureCityDefaults();
     clearCityCaches();
     applyCityCapabilities();
     renderCityMark();
@@ -3788,7 +3915,7 @@ function metroRowsFor(station, skipFirst) {
                   dirNum: t.dirNum || "", dest: t.heads, mins: [], first: 0, metro: true,
                   status: t.status || "",
                   fromCode: station.Code,
-                  toCode: metroDestCode(t.heads, t.routeRef || t.route) };
+                  toCode: t.toCode || metroDestCode(t.heads, t.routeRef || t.route) };
             groups.set(key, r);
             rows.push(r);
         }
@@ -4576,6 +4703,34 @@ function updateShortcutNav() {
     }
 }
 
+function updateNavHighlight() {
+    const type = currentScreen && currentScreen.type;
+    const slot = type === "bookmarks" ? currentScreen.slot : "";
+    const setActive = (btn, active) => {
+        if (!btn) return;
+        if (btn.classList && btn.classList.toggle)
+            btn.classList.toggle("nav-active", active);
+        if (active) {
+            if (btn.setAttribute) btn.setAttribute("aria-current", "page");
+        } else if (btn.removeAttribute) {
+            btn.removeAttribute("aria-current");
+        }
+    };
+    for (const [key, btn] of Object.entries(gShortcutBtns || {}))
+        setActive(btn, key === slot);
+    setActive(gBtnNearby, type === "nearby");
+    setActive(gBtnSearch, type === "search");
+}
+
+function flashNav(btn) {
+    if (!btn || !btn.classList) return;
+    btn.classList.remove("nav-flash");
+    void btn.offsetWidth;
+    btn.classList.add("nav-flash");
+    clearTimeout(btn._navFlashTimer);
+    btn._navFlashTimer = setTimeout(() => btn.classList.remove("nav-flash"), 500);
+}
+
 function goShortcut(slot) {
     const saved = shortcutList(shortcuts[slot])[0];
     if (mode === "metro") {
@@ -4653,6 +4808,25 @@ function openSelectedInMaps() {
     window.open(url, "_blank", "noopener");
 }
 
+async function openStopInMaps(ds) {
+    const kind = ds.routeKind || "bus";
+    const point = await stopMapPoint(kind, ds.routeOrigin, ds.routeOriginName, ds.routeLine);
+    const lat = Number(point.lat), lon = Number(point.lon);
+    const label = point.label || point.id;
+    const coords = `${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
+    const center = { lat, lon };
+    const url = mapsProvider === "apple"
+        ? appleFrameUrl(center, center)
+        : (Number.isFinite(lat) && Number.isFinite(lon) && label
+            ? `https://www.google.com/maps/place/${encodeURIComponent(label)}/@${lat},${lon},17z`
+            : `https://www.google.com/maps/search/?api=1&query=${coords}`);
+    window.open(url, "_blank", "noopener");
+}
+
+function handleRouteAction(ds) {
+    return ds.routeAction === "stop" ? openStopInMaps(ds) : openRouteInMaps(ds);
+}
+
 // Resolve a stop/station to a maps point. Coordinates make the route start
 // and end exactly at the stops; the name is the fallback when none are known.
 async function stopMapPoint(kind, id, name, line) {
@@ -4710,6 +4884,8 @@ function routeActionsHtml(kind, line, originId, originName, destId, destName, la
         + ` data-route-dest="${esc(destId)}"`
         + ` data-route-dest-name="${esc(destName || "")}"`;
     return `<div class="route-actions">`
+        + `<button type="button" class="route-action" ${attrs} data-route-action="stop">`
+        + iconHtml("map-pin") + `See stop</button>`
         + `<button type="button" class="route-action" ${attrs} data-route-action="see">`
         + iconHtml("external-link") + `See route</button>`
         + label
@@ -5659,6 +5835,7 @@ function enterScreen(screen) {
     if (currentScreen && screenKey(currentScreen) === screenKey(screen)) {
         currentScreen = screen;
         updateBackButton();
+        updateNavHighlight();
         return;
     }
     if (currentScreen) {
@@ -5667,6 +5844,7 @@ function enterScreen(screen) {
     }
     currentScreen = screen;
     updateBackButton();
+    updateNavHighlight();
 }
 
 async function goBack() {
@@ -5688,6 +5866,7 @@ async function goBack() {
     } finally {
         historyGuard = false;
         updateBackButton();
+        updateNavHighlight();
     }
 }
 
@@ -5914,6 +6093,16 @@ async function renderNearbyView(anchor) {
         return;
     }
     const shown = rows.slice(0, MAX_NEAR_ROWS);
+    if (shown.length) {
+        const nearest = shown[0];
+        trackEvent("nearest_stop", {
+            stop_id: nearest.id,
+            stop_name: nearest.name || "",
+            distance_ft: Math.round(nearest.dist),
+            distance_bucket: nearest.dist >= 5280 ? "miles"
+                : nearest.dist >= 1000 ? "thousands_ft" : "under_1000ft",
+        });
+    }
     const token2 = bookmarkToken;
     gBookmarkList.innerHTML = shown.length ? shown.map(r => bookmarkCardHtml({
         kind: r.kind, id: String(r.id), name: r.name || "",
@@ -6462,6 +6651,7 @@ if (gCityMark && gCityMenu) gCityMark.addEventListener("click", e => {
     setCityMenuOpen(gCityMenu.hidden);
 });
 if (gCityMenu) gCityMenu.addEventListener("click", e => {
+    if (e.stopPropagation) e.stopPropagation();
     const item = e.target.closest ? e.target.closest("[data-city]") : null;
     if (!item) return;
     setCityMenuOpen(false);
@@ -6469,6 +6659,7 @@ if (gCityMenu) gCityMenu.addEventListener("click", e => {
 });
 if (gBtnNearby) gBtnNearby.addEventListener("click", () => {
     setCityMenuOpen(false);
+    flashNav(gBtnNearby);
     renderNearbyView();
 });
 if (gBtnSearch) gBtnSearch.addEventListener("click", () => {
@@ -6542,11 +6733,23 @@ if (gSearchView) gSearchView.addEventListener("click", async e => {
     }
 });
 if (document.addEventListener) {
-    document.addEventListener("click", e => {
-        if (!gCityMenu || gCityMenu.hidden) return;
+    const cityMenuInside = e => {
         const t = e.target;
-        if (t && t.closest && (t.closest("#cityMenu") || t.closest("#cityMark"))) return;
+        return !!(t && t.closest &&
+            (t.closest("#cityMenu") || t.closest("#cityMark") ||
+             t.closest("select") || t.closest("option") || t.closest("label")));
+    };
+    const closeCityMenuOutside = e => {
+        if (!gCityMenu || gCityMenu.hidden || cityMenuInside(e)) return;
         setCityMenuOpen(false);
+    };
+    // Close on the press, not the later click: native select pickers fire a
+    // synthetic click on the page that used to dismiss the menu first.
+    document.addEventListener("pointerdown", closeCityMenuOutside, true);
+    document.addEventListener("touchstart", closeCityMenuOutside, true);
+    document.addEventListener("mousedown", closeCityMenuOutside, true);
+    document.addEventListener("click", e => {
+        if (e.detail === 0) closeCityMenuOutside(e);
     });
     document.addEventListener("keydown", e => {
         if (e.key === "Escape") setCityMenuOpen(false);
@@ -6560,7 +6763,7 @@ if (gFavPanel) gFavPanel.addEventListener("click", async e => {
     const routeAction = e.target.closest ? e.target.closest(".route-action") : null;
     if (routeAction) {
         e.preventDefault();
-        openRouteInMaps(routeAction.dataset);
+        handleRouteAction(routeAction.dataset);
         return;
     }
     const star = e.target.closest ? e.target.closest(".fav-star") : null;
@@ -6750,7 +6953,10 @@ for (const slot of SHORTCUT_SLOTS) {
     btn.addEventListener("click", () => showBookmarkList(slot));
 }
 
-if (gBackBtn) gBackBtn.addEventListener("click", goBack);
+if (gBackBtn) gBackBtn.addEventListener("click", () => {
+    flashNav(gBackBtn);
+    goBack();
+});
 
 // Repaint the hero card's Home / Work / Like buttons from saved state.
 function syncHeaderShortcuts() {
@@ -6789,7 +6995,7 @@ gBoardHeader.addEventListener("click", e => {
     const routeAction = e.target.closest ? e.target.closest(".route-action") : null;
     if (routeAction) {
         e.preventDefault();
-        openRouteInMaps(routeAction.dataset);
+        handleRouteAction(routeAction.dataset);
         return;
     }
     const routeBtn = e.target.closest ? e.target.closest(".hero-route-toggle") : null;
@@ -6854,6 +7060,7 @@ gBoardHeader.addEventListener("click", e => {
     syncFavStars();
 });
 ensureAirportDefaults();
+ensureCityDefaults();
 updateShortcutNav();
 if (gMetroSelect) gMetroSelect.addEventListener("change", () => {
     if (mode === "metro") setMetroAnchor(gMetroSelect.value);
@@ -7263,7 +7470,7 @@ gLinesScroll.addEventListener("click", e => {
     const routeAction = e.target.closest ? e.target.closest(".route-action") : null;
     if (routeAction) {
         e.preventDefault();
-        openRouteInMaps(routeAction.dataset);
+        handleRouteAction(routeAction.dataset);
         return;
     }
     const star = e.target.closest ? e.target.closest(".fav-star") : null;
@@ -7354,8 +7561,6 @@ function anchorStop() {
 function shortcutButtonsHtml(id) {
     const kind = mode === "metro" ? "metro" : "bus";
     return `<div class="board-shortcuts">`
-        + `<button type="button" class="board-share board-share-inline" title="Open in Maps" aria-label="Open in Maps">`
-        + iconHtml("external-link") + `</button>`
         + SHORTCUT_SLOTS.map(slot => {
         if (slot === "fav") {
             const on = isLike(kind, id);
@@ -7380,7 +7585,8 @@ function shortcutButtonsHtml(id) {
 // Bus/train icon for the hero title row.
 function heroModeIcon(metro, commuter, color, route) {
     const label = commuter ? "Commuter rail" : metro ? "Train" : "Bus";
-    const style = metro && color ? ` style="color:${esc(color)}"` : "";
+    const iconColor = modeIconColor(color);
+    const style = metro && iconColor ? ` style="color:${esc(iconColor)}"` : "";
     return `<span class="hero-mode-icon${commuter ? " commuter-rail-icon" : ""}"${style} role="img" aria-label="${label}" title="${label}">`
         + modeIconHtml(metro, commuter, route)
         + `</span>`;
@@ -7421,7 +7627,9 @@ function heroCardHtml(st, arrivals) {
     let statusLine = "";
     if (!next) {
         statusLine = st.Error
-            ? `<span class="text-muted">arrivals unavailable — retrying</span>`
+            ? `<span class="text-muted">${st.Error.stale
+                ? "live timetable unavailable — retrying"
+                : "arrivals unavailable — retrying"}</span>`
             : `<span class="text-muted">no arrival or departure</span>`;
     }
     const lineBand = st.Metro
@@ -7879,6 +8087,7 @@ if (gNearRadiusSelect) {
 tickClock();
 setInterval(tickClock, 1000);
 startApp();
+trackPageView();
 </script>
 
 </body>

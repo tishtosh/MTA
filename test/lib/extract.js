@@ -18,6 +18,9 @@ const MODULES = [
   "js/cities/dc.js",
   "js/cities/boston.js",
   "js/cities/london.js",
+  "js/cities/stockholm-data.js",
+  "js/cities/stockholm-sites.js",
+  "js/cities/stockholm.js",
   "js/cities/nyc-data.js",
   "js/cities/nyc.js",
   "js/ui/icons.js"

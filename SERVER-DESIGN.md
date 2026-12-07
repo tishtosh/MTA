@@ -1,6 +1,6 @@
 # Likestop server design: Cloudflare Worker prototype for secrets and topology caching
 
-Status: implemented · Audience: 10 testers across DC, Boston, London, and NYC
+Status: implemented · Audience: 10 testers across DC, Boston, London, NYC, and Stockholm
 Target: `likestop.html`, `js/cities/*`, `js/core/*` · Host: free `workers.dev`
 
 ## 1. Prototype constraints
@@ -52,6 +52,7 @@ Do not add a custom domain to the prototype. It adds DNS and TLS work, and the f
 | MBTA key | `MBTA_API_KEY` Worker secret |
 | TfL key | Optional `TFL_APP_KEY` Worker secret; keyless works at low volume |
 | MTA GTFS-RT | Keyless protobuf feeds proxied through the Worker |
+| Analytics | Anonymous page/API events written to Workers Analytics Engine |
 | Provider bases | `js/core/config.js` points every provider at `/v1/*` |
 | Static topology | 12-24 h Worker cache, KV snapshot, plus per-browser `localStorage` |
 | Live arrivals | Worker micro-cache, tiered by the page |
@@ -89,6 +90,8 @@ Use one Worker with a versioned provider prefix. The page-facing URL is stable; 
 | `/v1/wmata/` | `https://api.wmata.com/` | `WMATA_API_KEY` | `api_key` query param |
 | `/v1/mbta/` | `https://api-v3.mbta.com/` | `MBTA_API_KEY` | `api_key` query param |
 | `/v1/tfl/` | `https://api.tfl.gov.uk/` | `TFL_APP_KEY` (optional) | `app_key` query param |
+| `/v1/sl/` | `https://transport.integration.sl.se/v1/` | none | none |
+| `/v1/arlanda/` | `https://www.arlandaexpress.com/` | none | none |
 | `/v1/mta/` | `https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/` | none today | none |
 
 Rules:

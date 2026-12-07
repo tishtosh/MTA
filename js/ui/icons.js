@@ -123,6 +123,14 @@
             tram: GENERIC.tram,
             ferry: GENERIC.ferry,
         },
+        stockholm: {
+            bus: GENERIC.bus,
+            subway: roundel("SL"),
+            rail: roundel("SL"),
+            commuter: GENERIC.commuter,
+            tram: GENERIC.tram,
+            ferry: GENERIC.ferry,
+        },
     };
 
     function body(cityId, mode) {

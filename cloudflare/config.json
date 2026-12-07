@@ -14,7 +14,7 @@
   "pages": {
     "project": "likestop-prototype",
     "branch": "main",
-    "customDomain": "",
+    "customDomain": "likeabus.app",
     "include": [
       "likestop.html",
       "js",
@@ -35,6 +35,11 @@
   "topology": {
     "kvNamespaceTitle": "likestop-topology",
     "cacheVersion": "1"
+  },
+  "analytics": {
+    "enabled": true,
+    "binding": "ANALYTICS",
+    "dataset": "likestop_analytics"
   },
   "secrets": [
     "WMATA_API_KEY",

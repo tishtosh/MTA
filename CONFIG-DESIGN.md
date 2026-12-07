@@ -53,17 +53,22 @@ The scripts do not replace the Worker implementation. `SERVER-DESIGN.md` describ
   "pages": {
     "project": "likestop-prototype",
     "branch": "main",
-    "customDomain": "",
+    "customDomain": "likeabus.app",
     "include": ["likestop.html", "js", "css", "img", "webfonts", "favicon.ico"],
     "indexFrom": "likestop.html"
   },
   "api": {
     "version": "v1",
-    "allowedOrigins": ["https://tishtosh.github.io", "http://localhost:8000"]
+    "allowedOrigins": ["https://tishtosh.github.io", "https://likeabus.app", "https://www.likeabus.app", "http://localhost:8000"]
   },
   "topology": {
     "kvNamespaceTitle": "likestop-topology",
     "cacheVersion": "1"
+  },
+  "analytics": {
+    "enabled": true,
+    "binding": "ANALYTICS",
+    "dataset": "likestop_analytics"
   },
   "secrets": ["WMATA_API_KEY", "MBTA_API_KEY", "TFL_APP_KEY"],
   "maintenance": {
@@ -96,6 +101,9 @@ The scripts do not replace the Worker implementation. `SERVER-DESIGN.md` describ
 | `api.allowedOrigins` | Extra CORS origins; the Pages URL is added automatically |
 | `topology.kvNamespaceTitle` | KV namespace title used for create/lookup |
 | `topology.cacheVersion` | Cache version passed to the Worker |
+| `analytics.enabled` | Include the Analytics Engine binding when deploying |
+| `analytics.binding` | Analytics Engine binding name, normally `ANALYTICS` |
+| `analytics.dataset` | Analytics Engine dataset name |
 | `secrets` | Names uploaded from `.dev.vars` during `start` |
 | `maintenance` | Text rendered by the maintenance Pages deployment |
 
@@ -137,7 +145,7 @@ $EDITOR cloudflare/.dev.vars
 ```dotenv
 WMATA_API_KEY=...
 MBTA_API_KEY=...
-TFL_APP_KEY=
+TFL_APP_KEY=...
 ```
 
 `start` deploys the Worker first, then uploads each non-empty secret from `.dev.vars` with `wrangler secret put`. The values are passed on stdin and are not printed or logged. Missing secrets produce a warning; existing Cloudflare secrets are left alone if the local file is incomplete.
@@ -164,6 +172,11 @@ TFL_APP_KEY=
 5. Upload secrets from `.dev.vars`.
 6. Copy the configured page files into `cloudflare/.state/pages`, add `index.html`, and deploy to Pages.
 7. Write `phase: "running"` and the deployed URLs to state.
+
+If the account has not enabled Analytics Engine, `start` catches the
+`no_access_to_analytics_engine` error and redeploys without the `ANALYTICS` binding,
+leaving tracking dormant. Enable Analytics Engine in the Cloudflare dashboard and rerun
+`start` to activate it.
 
 If the deployed Worker URL differs from `worker.publicUrl`, the script records the actual URL and prints a warning to update `config.json`.
 
@@ -264,6 +277,10 @@ API_VERSION = "v1"
 [[kv_namespaces]]
 binding = "TOPOLOGY"
 id = "<namespace-id>"
+
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "likestop_analytics"
 ```
 
 `server/src/index.js` must:
@@ -272,6 +289,7 @@ id = "<namespace-id>"
 - parse `ALLOWED_ORIGINS` as a comma-separated list and emit CORS headers;
 - use `env.TOPOLOGY` for KV-backed static topology;
 - read provider secrets from `env.WMATA_API_KEY`, `env.MBTA_API_KEY`, `env.TFL_APP_KEY`;
+- write anonymous events to `env.ANALYTICS` when the binding is present;
 - implement the provider allowlist, secret injection, caching, and MTA `%2F` handling from `SERVER-DESIGN.md`.
 
 The Worker implementation lives at `server/src/index.js`. `start` and `stop` still fail early with a clear message if `worker.entry` is missing.

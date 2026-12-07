@@ -305,7 +305,7 @@ async function settle(board) {
   const nres = result();
   await wait(300);
   check(nres, "nyc: city mark menu lists every city",
-    ["Washington DC", "Boston", "London", "New York City"]
+    ["Washington DC", "Boston", "London", "New York City", "Stockholm"]
       .every(name => String(nyc.els.cityMenuList.innerHTML).includes(name)));
   check(nres, "nyc: city menu marks the current city",
     /aria-checked="true"[^>]*data-city="nyc"/.test(String(nyc.els.cityMenuList.innerHTML)));

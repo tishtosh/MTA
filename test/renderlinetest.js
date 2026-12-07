@@ -58,7 +58,7 @@ vm.runInContext(
    extractFn("fmtEta"), extractFn("normHeads"), extractFn("scheduleDayKey"),
    extractFn("nextScheduledFor"), extractFn("fmtScheduleTime"),
    extractFn("shownStops"), extractFn("anchorStop"),
-   extractFn("modeMark"), extractFn("modeIconHtml"), extractFn("heroVerbHtml"), extractFn("heroModeIcon"), extractFn("statusChipHtml"), extractFn("statusReplacesDue"), extractFn("etaToken"), extractFn("predictionRank"), extractFn("busBandAttr"), extractFn("busBadgeClass"),
+   extractFn("modeMark"), extractFn("modeIconHtml"), extractFn("modeIconColor"), extractFn("heroVerbHtml"), extractFn("heroModeIcon"), extractFn("statusChipHtml"), extractFn("statusReplacesDue"), extractFn("etaToken"), extractFn("predictionRank"), extractFn("busBandAttr"), extractFn("busBadgeClass"),
    extractFn("busTextColor"), extractFn("badgeTextColor"), extractFn("cityCapability"), extractFn("isImminentMin"), extractFn("heroCardHtml")].join("\n")
    + "\nglobalThis.__stopScheduleCache = stopScheduleCache;"
    + "\nglobalThis.__shortcuts = shortcuts;",
@@ -70,6 +70,9 @@ function check(name, cond) {
   else { fail++; console.log("FAIL " + name); }
 }
 const run = (code) => vm.runInContext(code, sandbox);
+
+check("mode icon uses dark ink on yellow", run("modeIconColor('#FEF380')") === "#111");
+check("mode icon keeps dark line colours", run("modeIconColor('#D71E28')") === "#D71E28");
 
 // ---- anchorStop: the directory is never a hard gate (plan §2) ----
 sandbox.stops = [{ StopID: "1002130", Name: null, Arrivals: [] }];

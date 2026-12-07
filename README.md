@@ -1,11 +1,11 @@
 # Likestop
 
-Likestop is a single-page transit arrivals app for **Washington DC**, **Boston**, **London**, and
-**New York City**. The frontend is static HTML/CSS/JS with no build step; a Cloudflare Worker
+Likestop is a single-page transit arrivals app for **Washington DC**, **Boston**, **London**,
+**New York City**, and **Stockholm**. The frontend is static HTML/CSS/JS with no build step; a Cloudflare Worker
 proxies the provider APIs, holds the credentials, and caches static route/stop data. It runs on
 the Cloudflare free plan (Pages + Workers), with GitHub Pages as an alternate static host.
 
-Open it: **https://likestop-prototype.pages.dev/** (Cloudflare Pages) or
+Open it: **https://likeabus.app/** (Cloudflare Pages) or
 **https://tishtosh.github.io/MTA/likestop.html** (GitHub Pages). The old
 `https://tishtosh.github.io/MTA/mta26.html` URL redirects to the Cloudflare Pages site.
 
@@ -98,8 +98,9 @@ The **city menu** (top-left city mark) selects the transport system:
 | **Boston** | MBTA v3 via Worker `/v1/mbta` | MBTA bus + subway/light rail + commuter rail |
 | **London** | TfL Unified API via Worker `/v1/tfl` | Tube, bus, Overground, DLR, Elizabeth line, tram, river bus |
 | **New York City** | MTA GTFS-Realtime via Worker `/v1/mta` | Subway, Staten Island Railway, LIRR, Metro-North (buses deferred) |
+| **Stockholm** | SL static GTFS + keyless SL Transport API via Worker `/v1/sl` | Metro, commuter rail, trams, ferries, buses, Arlanda Express |
 
-- The choice is stored in the `mta_city` cookie and can be forced with `?city=dc|boston|london|nyc`.
+- The choice is stored in the `mta_city` cookie and can be forced with `?city=dc|boston|london|nyc|stockholm`.
 - Likes and Home/Work bookmarks are per city (separate storage keys), so switching
   cities swaps the saved lists while keeping the current view and the last location point.
 - **Near me** uses the device location, asks before switching to a different city's
@@ -173,6 +174,65 @@ The **city menu** (top-left city mark) selects the transport system:
   trip's last stop; terminating trains are dropped; feeds are cached 45 s; stations
   outside the NYC bbox get an "Outside NYC" chip; there is no schedule fallback.
 
+### Stockholm
+
+- **Source:** SL GTFS Regional static data (generated into `js/cities/stockholm-data.js`)
+  plus the keyless SL Transport API (`transport.integration.sl.se`) through the Worker
+  (`/v1/sl`), and the Arlanda Express live departures API with its journey page as a
+  freshness-validated fallback (`/v1/arlanda/plan-your-journey`). Static data builds from
+  the Mobility Database mirror without a key.
+- **IDs:** GTFS stop/platform/station ids; metro, commuter, tram, and ferry stations live
+  under **Rail**, buses under **Bus**.
+- **Modes:** Metro (Tunnelbana), commuter rail (Pendeltåg), trams, ferries, buses, and Arlanda Express.
+- **Theme:** SL blue accent `#005AA0`; metro lines use blue/red/green, commuter pink,
+  trams purple, ferries cyan, Arlanda Express yellow (`#FEF380`).
+- **Defaults:** Home is Stockholms central; Work is Kungsträdgården tram plus
+  Kungsträdgården metro; airports are Arlanda South (T2/T3/T4) and Arlanda North (T5)
+  via Arlanda Express. The fallback stop is T-Centralen (metro `9021001001051000`,
+  bus stop `9022001010291001`).
+- **Quirks:** static stations with the same name and within 500 ft are merged; SL
+  departures are cached 20 s in the page and 10 s at the Worker; ordered GTFS route
+  patterns are bundled so route rows expand to their stops. Arlanda Express uses the
+  keyless live departures API for both directions; the journey page is only a fallback,
+  and rows outside the next 24 h or already in the past are discarded. If either
+  direction lacks a future departure the Worker returns `503 stale_timetable` and the
+  app shows “live timetable unavailable”. Attribution is shown at the bottom.
+
+### Siri (iOS)
+
+Siri cannot call a website directly, so use a Shortcut. The Worker exposes a
+location-aware, speech-friendly endpoint:
+
+`GET https://api.likestop.workers.dev/v1/siri/departures?lat={lat}&lon={lon}`
+
+The older `/v1/siri/buses` path remains as an alias. The endpoint also accepts `POST` with
+JSON `{"lat": ..., "lon": ...}`. It picks the nearest supported city from the location
+before searching, uses a 100-mile radius by default, and returns the next two bus or train
+departures as plain text; add `format=json` for structured output. Supported cities are
+Stockholm, Washington DC, Boston, and London; New York City is detected but transit search
+is not available there yet.
+
+Use the **POST** form in Shortcuts to avoid the “couldn’t convert from rich text to URL”
+error caused by inserting location variables into a URL field:
+
+1. Open **Shortcuts** and create a shortcut named **Next Bus**.
+2. Add **Get Current Location**.
+3. Add **Get Contents of URL**:
+   - URL: `https://api.likestop.workers.dev/v1/siri/departures`
+   - Method: **POST**
+   - Request Body: **JSON**
+   - Add `lat` = Current Location → **Latitude**
+   - Add `lon` = Current Location → **Longitude**
+4. Add **Speak Text** and set the text to **Contents of URL**.
+5. In the shortcut details, add **Add to Siri** and record “next bus”.
+
+If you must use the GET URL, put it in a **Text** action first, insert the Latitude and
+Longitude variables there, add a **URL** action using that text, then feed the URL action
+into **Get Contents of URL**. The URL field needs a URL, not a rich-text paragraph.
+
+Then “Hey Siri, next bus” speaks the nearest buses and trains, stops, walking distances,
+and ETAs.
+
 ## Style guide
 
 ### Colour and themes
@@ -185,6 +245,7 @@ Each city sets CSS variables from `js/cities/*.js`; nothing branches on a city n
 | Boston | `#8a1c1c` | 4 px | `#e7ddd2` / `#3f3027` | `#d9e3ef` / `#1d3550` |
 | London | `#0019a8` | 2 px | `#f2d7d5` / `#5a1a16` | `#dbe4f7` / `#14225c` |
 | New York City | `#181A7B` | 4 px | `#e6ecf7` / `#0A1438` | `#e6ecf7` / `#0A1438` |
+| Stockholm | `#005AA0` | 4 px | `#e6eef7` / `#0b2a4a` | `#dce9f5` / `#0b2a4a` |
 
 - Badge text is picked by WCAG relative luminance (dark `#111` above L ≈ 0.19), so
   yellow and pink lines (Circle, Hammersmith & City, N/Q/R/W) get dark text.
@@ -211,7 +272,7 @@ Each city sets CSS variables from `js/cities/*.js`; nothing branches on a city n
   sections stay plain. `row-focus` keeps its yellow tint and accent rail.
 - Scheduled fallback rows keep the normal surface; departed rows are muted. Status
   chips (`Arriving`, `Boarding`, `Departed`) carry text, not colour alone.
-- Route shapes: DC/Boston/London use pills sized by `--badge-radius`. New York uses
+- Route shapes: DC/Boston/London/Stockholm use pills sized by `--badge-radius`. New York uses
   bullets — circle (local), diamond (express `6X`/`7X`/`FX`) and rectangle (commuter,
   name inside, three standard widths: 72 / 100 / 128 px).
 
@@ -227,7 +288,7 @@ Each city sets CSS variables from `js/cities/*.js`; nothing branches on a city n
 ### Settings and labels
 
 - Search dropdown order: Bus (hidden for bus-less cities), the rail section
-  (**Metro** / **Subway** / **Tube**), Commuter rail (Boston/NYC only). Nearby and
+  (**Metro** / **Subway** / **Tube**), Commuter rail (Boston/NYC/Stockholm). Nearby and
   the city picker live in the top bar; the settings submenu lives under the city mark.
 - Route labels keep the city noun where it adds meaning (`Red Line`, `Jubilee Line`)
   but never say "train". Named commuter rectangles carry the name inside the shape.
@@ -259,6 +320,9 @@ js/cities/index.js     registry, active-city state, cookie/city switching
 js/cities/dc.js        WMATA config + provider + theme
 js/cities/boston.js    MBTA config + provider + theme
 js/cities/london.js    TfL config + provider + theme
+js/cities/stockholm-data.js  generated SL stops/stations/routes/platform map
+js/cities/stockholm-sites.js generated GTFS-stop → SL-site mapping
+js/cities/stockholm.js       SL config + provider + theme
 js/cities/nyc-data.js  generated NYC stations/routes/platform map (build script)
 js/cities/nyc.js       MTA config + provider + theme (subway, SIR, LIRR, MNR; buses deferred)
 js/ui/icons.js         standalone SVG transit marks per city
@@ -284,10 +348,12 @@ Transit icons are standalone SVGs (the WMATA **M**, the MBTA **T**, the TfL roun
 local bus/tram/ferry marks). Generic chrome uses **Tabler Icons** (MIT): individual
 24px files in `img/icons/`, painted through a CSS mask so they inherit `currentColor`.
 
-Tests: `node test/run.js` runs all 15 suites, including `providertest.js` (endpoint/
+Tests: `node test/run.js` runs all 16 suites, including `providertest.js` (endpoint/
 normalization contract for DC, Boston and London), `nyctest.js` (GTFS-RT decoding + MTA
-rail provider), `citypagetest.js` (full-page Boston, London and NYC smoke tests with stubbed
-feeds) and `fullpagetest.js` (DC board with locked fixtures).
+rail provider), `stockholmtest.js` (SL static data + Transport API normalization),
+`citypagetest.js` (full-page Boston, London and NYC smoke tests with stubbed feeds) and
+`fullpagetest.js` (DC board with locked fixtures). Live deployment checks run separately
+with `node test/deploymenttest.mjs`; see `TEST-PLAN.md`.
 
 
 
@@ -336,6 +402,8 @@ API budget on static lookups.
 | MBTA bus cluster | One batched request per cycle | MBTA accepts multiple stop IDs in `/predictions`. |
 | Metro nearby stations | One batched request per nearby tier | WMATA and MBTA both accept multiple station/stop codes. |
 | WMATA bus | One request per stop | No multi-stop prediction endpoint; tiering is the main saving. |
+| SL departures | One request per site | Cached 20 s in the page and 10 s at the Worker. |
+| Arlanda Express | Two live departures requests, fallback journey page | Cached 20 s in the page and Worker; stale rows rejected. |
 
 The Worker adds a 5-10 s micro-cache for live responses and a 12-24 h cache for static
 topology; the browser tiers above still control how often the page asks the Worker.
@@ -352,7 +420,7 @@ topology; the browser tiers above still control how often the page asks the Work
 | Metro schedules | Per service day | Built from the rail GTFS feed and then cached. |
 | Repeated GETs | 6 s | In-memory memo for static resources; live prediction endpoints are excluded. |
 
-- Caches are stored in `localStorage` per city under `mta_cache_v4_<city>_<name>` and fall back
+- Caches are stored in `localStorage` per city under `mta_cache_v5_<city>_<name>` and fall back
   to memory if storage is unavailable or full. The historical `mta_` prefix is retained so
   existing testers keep their saved likes and settings.
 - **Stale-while-revalidate:** a cached stop/route/terminal/connection is rendered first; if it is
@@ -453,6 +521,33 @@ The MBTA v3 API uses JSON:API. The Worker adds the `api_key` query parameter:
 - The MBTA key is stored as the `MBTA_API_KEY` Worker secret.
 - Boston transit data is provided by the MBTA (<https://www.mbta.com>).
 
+### SL (Stockholm)
+
+The keyless SL Transport API provides sites, lines, and live departures:
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET https://transport.integration.sl.se/v1/lines?transport_authority_id=1` | Line metadata by mode |
+| `GET https://transport.integration.sl.se/v1/sites?expand=true` | Sites (stops/stations) |
+| `GET https://transport.integration.sl.se/v1/sites/{siteId}/departures` | Live departures |
+| `GET https://transport.integration.sl.se/v1/stop-points` | Stop points used to map GTFS ids to sites |
+| `GET https://api.atrain.se/v1/ecom/departures/upcomingDepartures/stockholm` | Arlanda Express Stockholm→Arlanda departures |
+| `GET https://api.atrain.se/v1/ecom/departures/upcomingDepartures/arlanda` | Arlanda Express Arlanda→Stockholm departures |
+| `GET https://www.arlandaexpress.com/plan-your-journey` | Fallback Arlanda Express timetable, freshness-checked |
+| `GET /v1/siri/departures?lat={lat}&lon={lon}` | Speech-friendly nearby bus/train departures for iOS Shortcuts (`/siri/buses` alias) |
+
+- **Docs:** <https://www.trafiklab.se/api/other-apis/sl/transport/>
+- The Worker exposes the API at `/v1/sl/*`; no API key is required.
+- Static stops/stations/routes are generated from the SL GTFS Regional mirror with
+  `node scripts/build-stockholm-data.mjs`. `node scripts/build-stockholm-sites.mjs`
+  refreshes the GTFS-stop → SL-site mapping used for live departures.
+- The SL API caches departures for 60 s; the page caches 20 s and the Worker 10 s.
+- Arlanda Express uses the keyless live departures API; the Worker exposes both directions
+  at `/v1/arlanda/plan-your-journey`. The journey page is a fallback only, and all rows
+  are filtered to the next 24 h so stale server-rendered timetables cannot surface.
+- SL data is provided by Trafiklab/Samtrafiken; Arlanda Express timetable data comes from
+  arlandaexpress.com. Attribution is shown in the app.
+
 ### MTA (New York City)
 
 GTFS-Realtime, protobuf, **no key** for subway/SIR/LIRR/Metro-North. The feed name's
@@ -486,9 +581,10 @@ slash must be percent-encoded (`%2F`) or the gateway returns 403.
 Provider credentials are **Worker secrets**. The browser never receives them, and the page
 has no access password or key-decryption code.
 
-The Worker adds WMATA `api_key`, MBTA `api_key`, and optional TfL `app_key` server-side. A
-request that supplies its own credential is ignored: only allowlisted query parameters are
-forwarded, and the Worker overwrites the credential from its environment.
+The Worker adds WMATA `api_key`, MBTA `api_key`, and optional TfL `app_key` server-side.
+SL uses the keyless SL Transport API, so it needs no secret. A request that supplies its own
+credential is ignored: only allowlisted query parameters are forwarded, and the Worker
+overwrites the credential from its environment.
 
 ### Set or rotate keys
 
@@ -530,6 +626,68 @@ Worker behave politely:
   does not multiply the request count.
 ---
 
+## Analytics
+
+The Worker writes anonymous product analytics to Cloudflare Workers Analytics Engine.
+
+- Dataset/binding: `likestop_analytics` / `ANALYTICS` (configured in `cloudflare/config.json`).
+- Page events: `visit`, `page_view`, `city_switch`, `nearest_stop`.
+- Worker events: `api` for proxied provider requests.
+- The page stores a first-party `likestop_id` cookie (one year) and sends it as
+  `X-Likestop-Id` on API requests and as `id` on tracking requests. No login is required.
+- Analytics Engine must be enabled once for the account in the Cloudflare dashboard.
+  `start` detects the `no_access_to_analytics_engine` (10089) error and redeploys without
+  the binding, so the app keeps working while tracking is dormant.
+- Free plan allowance: 100,000 data points/day. Data is retained for three months.
+- Cloudflare Web Analytics can also be enabled for the Pages project in the dashboard;
+  the Worker's `visit`/`page_view` events provide the same counts without the beacon.
+
+Field schema:
+
+| Field | Meaning |
+|-------|---------|
+| `index1` | anonymous ID |
+| `blob1` | event (`visit`, `page_view`, `city_switch`, `nearest_stop`, `api`) |
+| `blob2` | anonymous ID |
+| `blob3` | city |
+| `blob4` | mode (`bus` / `metro`) |
+| `blob5` | page path |
+| `blob6` | referrer |
+| `blob7` | stop/station ID |
+| `blob8` | stop/station name |
+| `blob9` | distance bucket (`under_1000ft`, `thousands_ft`, `miles`) |
+| `blob10` | country |
+| `blob11` | provider (API events) |
+| `blob12` | status |
+| `blob13` | cache result (`HIT`, `MISS`, `KV`, `STALE`) |
+| `double1` | event count (`1`) |
+| `double2` | distance in feet (nearest-stop events) |
+| `double3` | HTTP status (API events) |
+
+Example SQL queries:
+
+```sql
+SELECT blob1 AS event, count() AS events
+FROM likestop_analytics
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY event
+ORDER BY events DESC;
+
+SELECT blob9 AS distance_bucket, count() AS events
+FROM likestop_analytics
+WHERE blob1 = 'nearest_stop'
+GROUP BY distance_bucket;
+
+SELECT count(DISTINCT index1) AS anonymous_users
+FROM likestop_analytics
+WHERE timestamp > NOW() - INTERVAL '1' DAY;
+```
+
+Query the dataset with the Analytics Engine SQL API and a token that has
+`Account Analytics Read` permission.
+
+---
+
 ## Files
 
 | Path | What |
@@ -539,12 +697,18 @@ Worker behave politely:
 | `js/core/config.js` | Worker API base URLs; no provider credentials. |
 | `js/core/http.js` | Shared transport (timeout, retry, 429, memo, binary feeds). |
 | `js/core/gtfsrt.js` | GTFS-Realtime protobuf reader (MTA feeds). |
-| `js/cities/*.js` | City providers, config, and themes for DC, Boston, London, NYC. |
+| `js/cities/*.js` | City providers, config, and themes for DC, Boston, London, NYC, Stockholm. |
 | `server/src/index.js` | Cloudflare Worker: provider allowlist, secrets, CORS, caching. |
 | `cloudflare/config.json` | Cloudflare resource names and Pages/Worker settings. |
 | `cloudflare/.dev.vars.example` | Template for local Worker secrets; the real `.dev.vars` is ignored. |
 | `scripts/cloudflare/*.mjs` | Setup, start, stop, and reset the Cloudflare environment. |
 | `CONFIG-DESIGN.md`, `SERVER-DESIGN.md` | Cloudflare architecture and lifecycle documentation. |
+| `TEST-PLAN.md`, `test/deploymenttest.mjs` | Deployment scenarios and live smoke tests for all cities. |
+| `js/cities/stockholm-data.js` | Generated SL stops/stations/routes/platform map. |
+| `js/cities/stockholm-sites.js` | Generated GTFS-stop → SL-site mapping. |
+| `js/cities/stockholm.js` | SL config + provider + theme. |
+| `scripts/build-stockholm-data.mjs` | Regenerates `stockholm-data.js` from SL GTFS Regional. |
+| `scripts/build-stockholm-sites.mjs` | Regenerates the GTFS-stop → SL-site mapping from the SL Transport API. |
 | `js/cities/nyc-data.js` | Generated NYC stations/routes/platform map. |
 | `scripts/build-nyc-data.mjs` | Regenerates `nyc-data.js` from the subway, LIRR and Metro-North GTFS zips. |
 | `js/ui/icons.js` | Standalone SVG transit marks per city. |
@@ -590,6 +754,9 @@ Two static targets are supported:
   ignored `cloudflare/.dev.vars`. `stop` switches both to maintenance mode. Change
   `pages.project` or `worker.name` in `cloudflare/config.json` to use a different
   `pages.dev` or `workers.dev` name, then rerun `setup` and `start`.
+- **Custom domain `likeabus.app`:** add proxied CNAME records for `@` and `www` pointing to
+  `likestop-prototype.pages.dev`. Pages then issues the certificate and serves the app at
+  `https://likeabus.app/`.
 
 ## Maintenance
 
