@@ -1,4 +1,4 @@
-// Runs every vm suite in test/ against the live mta26.html <script>.
+// Runs every vm suite in test/ against the live likestop.html <script>.
 // Usage: node test/run.js
 "use strict";
 const { spawnSync } = require("child_process");

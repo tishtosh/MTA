@@ -1,5 +1,5 @@
 // Full-page vm harness: runs the ENTIRE page script (read live from
-// mta26.html via lib/extract) with a DOM stub and a network boundary
+// likestop.html via lib/extract) with a DOM stub and a network boundary
 // (fetch) backed by sanitized fixtures in test/fixtures/, loads
 // ?busstop=<id>, and asserts the board the visitor actually gets.
 // Usage: node fullpagetest.js [1002130 | 1002135 | 1002135,1002130] [across]
@@ -111,7 +111,7 @@ const sandbox = {
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-vm.runInContext(script, sandbox, { filename: "mta26-script.js" });
+vm.runInContext(script, sandbox, { filename: "likestop-script.js" });
 
 // ---- wait for the async pipeline, then assert ----
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -124,8 +124,6 @@ const header = () => els.boardHeader.innerHTML;
 const board = () => els.linesScroll.innerHTML;
 
 (async () => {
-  // Unlock the access gate (AES-GCM/PBKDF2) before waiting for the board.
-  await sandbox.unlockAccess("bus");
   // Wait for the settled paint: the board is painted and then stops
   // changing for 400 ms; in across mode the across section must be up
   // (confirmAcross' counterpart prediction fetch re-paints the board).

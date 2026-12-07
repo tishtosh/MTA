@@ -3,16 +3,14 @@
 // refresh tiers, and rendering; it reaches these methods via the registry.
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
-    const API = "https://api-v3.mbta.com";
+    const API = Likestop.apiBase("mbta");
 
     function mbtaGet(path, query, timeoutMs) {
-        return MTA.http.get({
+        return Likestop.http.get({
             url: API + path,
             query: query || {},
-            key: typeof MBTA_KEY !== "undefined" ? MBTA_KEY : "",
-            keyParam: "api_key",
             timeoutMs: timeoutMs || 15000,
             memoize: !/\/predictions/i.test(path),
         });
@@ -727,7 +725,7 @@
         return !!(m && Number(m.type) === 2);
     }
 
-    MTA.registerCity({
+    Likestop.registerCity({
         id: "boston",
         name: "Boston",
         agency: "MBTA",

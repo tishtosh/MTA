@@ -8,7 +8,7 @@ const vm = require("vm");
 
 const ROOT = path.join(__dirname, "..");
 const MODULES = [
-  "js/core/http.js", "js/core/gtfsrt.js", "js/cities/index.js",
+  "js/core/http.js", "js/core/gtfsrt.js", "js/core/config.js", "js/cities/index.js",
   "js/cities/dc.js", "js/cities/boston.js", "js/cities/london.js",
   "js/cities/nyc-data.js", "js/cities/nyc.js", "js/ui/icons.js",
 ];
@@ -21,7 +21,7 @@ const { feedBytes } = require("./lib/gtfsrt");
 let feedBytesByUrl = {};
 let calls = [];
 function urlKey(url) {
-  const m = /mtagtfsfeeds\/([^?]+)/.exec(String(url));
+  const m = /(?:\/v1\/mta\/|mtagtfsfeeds\/)([^?]+)/.exec(String(url));
   return m ? decodeURIComponent(m[1]) : String(url);
 }
 const sandbox = {
@@ -53,8 +53,8 @@ function check(name, cond, extra) {
   else { fail++; console.log("FAIL " + name + (extra ? "  " + extra : "")); }
 }
 
-const D = sandbox.window.MTA_NYC_DATA;
-const nyc = sandbox.MTA.cities.nyc;
+const D = sandbox.window.LIKESTOP_NYC_DATA;
+const nyc = sandbox.Likestop.cities.nyc;
 const feed = id => "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/" + id;
 
 // ── GTFS-RT decoder ───────────────────────────────────────────────────
@@ -71,7 +71,7 @@ const feed = id => "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/" + i
     tripId: "T2", routeId: "2", dir: 0,
     stops: [{ stopId: "127N", at: now + 240000, skipped: true }],
   }], now);
-  const out = sandbox.MTA.gtfsrt.parse(new Uint8Array(bytes));
+  const out = sandbox.Likestop.gtfsrt.parse(new Uint8Array(bytes));
   check("gtfsrt: one entity per trip", out.trips.length === 2);
   check("gtfsrt: trip descriptor", out.trips[0].tripId === "T1" &&
     out.trips[0].routeId === "1" && out.trips[0].directionId === 1);
@@ -100,8 +100,8 @@ check("nyc: route colours", nyc.theme.metroColor("N") === "#F6BC26" &&
 check("nyc: express variants show the parent bullet",
   nyc.theme.metroName("FX") === "F" && nyc.theme.metroName("6X") === "6");
 check("nyc: icon is the MTA city mark",
-  sandbox.MTA.icons.html("nyc", "subway").includes("<circle") &&
-  sandbox.MTA.icons.html("nyc", "subway").includes("MTA"));
+  sandbox.Likestop.icons.html("nyc", "subway").includes("<circle") &&
+  sandbox.Likestop.icons.html("nyc", "subway").includes("MTA"));
 
 // ── metroLive ─────────────────────────────────────────────────────────
 (async () => {

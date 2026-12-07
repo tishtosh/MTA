@@ -3,11 +3,11 @@
 // modes use these standalone SVGs so each city can carry its own brand:
 // the WMATA M, the MBTA T, the TfL roundel, and local bus/tram/ferry marks.
 //
-// Usage: MTA.icons.html("london", "subway", { color: "#0019a8" })
+// Usage: Likestop.icons.html("london", "subway", { color: "#0019a8" })
 // The caller supplies the accessible wrapper (role/aria-label/title).
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
     const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.8" '
         + 'stroke-linecap="round" stroke-linejoin="round"';
@@ -140,5 +140,5 @@
             + `aria-hidden="true" focusable="false">${mark}</svg>`;
     }
 
-    MTA.icons = { html, body, has: (cityId, mode) => !!((CITY[cityId] || {})[mode]) };
+    Likestop.icons = { html, body, has: (cityId, mode) => !!((CITY[cityId] || {})[mode]) };
 })();

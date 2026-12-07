@@ -1,0 +1,48 @@
+{
+  "project": "likestop-prototype",
+  "accountId": "",
+  "worker": {
+    "name": "api",
+    "entry": "server/src/index.js",
+    "compatibilityDate": "2026-11-01",
+    "workersDev": true,
+    "workersDevSubdomain": "likestop",
+    "publicUrl": "https://api.likestop.workers.dev",
+    "serviceEnabledVar": "SERVICE_ENABLED",
+    "kvBinding": "TOPOLOGY"
+  },
+  "pages": {
+    "project": "likestop-prototype",
+    "branch": "main",
+    "customDomain": "",
+    "include": [
+      "likestop.html",
+      "js",
+      "css",
+      "img",
+      "webfonts",
+      "favicon.ico"
+    ],
+    "indexFrom": "likestop.html"
+  },
+  "api": {
+    "version": "v1",
+    "allowedOrigins": [
+      "https://tishtosh.github.io",
+      "http://localhost:8000"
+    ]
+  },
+  "topology": {
+    "kvNamespaceTitle": "likestop-topology",
+    "cacheVersion": "1"
+  },
+  "secrets": [
+    "WMATA_API_KEY",
+    "MBTA_API_KEY",
+    "TFL_APP_KEY"
+  ],
+  "maintenance": {
+    "title": "Likestop prototype paused",
+    "message": "This transit prototype is temporarily offline. Try again later."
+  }
+}

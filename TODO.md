@@ -1,6 +1,6 @@
-# MTA26 route-diagram-first waiting view — work tracker
+# Likestop route-diagram-first waiting view — work tracker
 
-Date: 2026-11-11 · Target: `mta26.html` · Spec: `MTA26_IMPLEMENTATION_PLAN.md` (§1–§4 + 5 acceptance checks).
+Date: 2026-11-11 · Target: `likestop.html` · Spec: `LIKESTOP_IMPLEMENTATION_PLAN.md` (§1–§4 + 5 acceptance checks).
 Single-file page, inline CSS, vanilla JS, existing static hosting; all new endpoints via the existing `apiGet` wrapper.
 
 ## COMPLETE
@@ -33,7 +33,7 @@ Single-file page, inline CSS, vanilla JS, existing static hosting; all new endpo
 ## NYC (phase 0, shipped)
 
 - [x] Keyless MTA GTFS-Realtime: `js/core/gtfsrt.js` (varint reader, trip updates +
-      stop times + header timestamp), `MTA.http` binary response mode.
+      stop times + header timestamp), `Likestop.http` binary response mode.
 - [x] `scripts/build-nyc-data.mjs` → `js/cities/nyc-data.js`: 496 subway/SIR parents,
       29 routes (GTFS colours), `127N→127` platform map, 45 KB classic script.
 - [x] `js/cities/nyc.js`: station list, `metroLive` per line-group feed (45 s TTL,

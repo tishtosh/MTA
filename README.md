@@ -1,13 +1,14 @@
-# like a bus 🚌
+# Likestop
 
-A tiny, single-page web app (no backend, no build step) that shows **live DC Metrobus
+Likestop is a tiny, single-page web app (no backend, no build step) that shows **live DC Metrobus
 arrival predictions** for a handful of bus stops around **Cleveland Park (20010)** — the
 Park Rd NW / 19 St NW corner — and now also supports **Boston** (MBTA bus, subway, light rail, and commuter rail) and **London** (TfL Tube, bus, Overground, DLR, Elizabeth line, tram, and river bus). It's
 a static HTML page hosted on **GitHub Pages**, so it costs nothing to run.
 
-Open it: **https://tishtosh.github.io/MTA/mta26.html**
+Open it: **https://likestop-prototype.pages.dev/** (Cloudflare) or
+**https://tishtosh.github.io/MTA/likestop.html** (GitHub Pages).
 
-> `mta26.html` is the current version (rewritten Nov 2026). The older `Design/mta4a.html` and
+> `likestop.html` is the current version (rewritten Nov 2026). The older `Design/mta4a.html` and
 > `Design/mta2.html` are kept in the repo for reference/comparison.
 
 ---
@@ -105,8 +106,7 @@ The **city menu** (top-left city mark) selects the transport system:
 
 ### Washington DC
 
-- **Source / key:** WMATA, `api.wmata.com`; the key is decrypted into `API_KEY` (see
-  *API key handling*).
+- **Source:** WMATA via the Worker (`/v1/wmata`); the WMATA key is a Worker secret.
 - **IDs:** 7-digit bus stops (`1002135`), station codes (`C10`, `N10`), rail line codes
   (`RD BL OR SV GR YL`).
 - **Modes:** Metrobus + Metrorail. The rail section is named **Metro**; there is no
@@ -121,7 +121,7 @@ The **city menu** (top-left city mark) selects the transport system:
 
 ### Boston
 
-- **Source / key:** MBTA v3, `api-v3.mbta.com`; key decrypted into `MBTA_KEY`.
+- **Source:** MBTA v3 via the Worker (`/v1/mbta`); the MBTA key is a Worker secret.
   Predictions are batched into one request per stop cluster.
 - **IDs:** `place-…` stations, `Red`/`Orange`/`Blue`/`Green-B`… lines, commuter `CR-…`
   routes, bus stops such as `17091`.
@@ -136,8 +136,8 @@ The **city menu** (top-left city mark) selects the transport system:
 
 ### London
 
-- **Source / key:** TfL Unified API, `api.tfl.gov.uk`; an optional registered key lives
-  in `TFL_KEY_BLOB` (500 req/min vs the keyless 50 req/min).
+- **Source:** TfL Unified API via the Worker (`/v1/tfl`); an optional registered key is
+  a Worker secret (500 req/min vs the keyless 50 req/min).
 - **IDs:** NaPTAN (`940GZZLUOXC` stations, `490…` bus stops); TfL line ids
   (`victoria`, `elizabeth`, `overground`, `dlr`, `hammersmith-city`, …).
 - **Modes:** Tube, bus, Overground, DLR, Elizabeth line, tram, river bus. The rail
@@ -247,7 +247,7 @@ Each city sets CSS variables from `js/cities/*.js`; nothing branches on a city n
 
 ## Code layout
 
-`mta26.html` is still the only page and needs no build step. The city-specific code now
+`likestop.html` is still the only page and needs no build step. The city-specific code now
 lives in classic scripts under `js/`, loaded before the inline app:
 
 ```
@@ -299,10 +299,10 @@ stubbed feeds).
 Examples:
 
 ```
-/mta26.html                                          # Likes view (no stop fetched)
-/mta26.html?busstop=1002135,1002130                  # just these two stops
-/mta26.html?lat=38.934&lon=-77.045&radius=500        # stops within 500 m of a point
-/mta26.html?refresh=45                               # refresh every 45 s (default: 30)
+/likestop.html                                          # Likes view (no stop fetched)
+/likestop.html?busstop=1002135,1002130                  # just these two stops
+/likestop.html?lat=38.934&lon=-77.045&radius=500        # stops within 500 m of a point
+/likestop.html?refresh=45                               # refresh every 45 s (default: 30)
 ```
 
 The current 20010 corner stops (useful for building `?busstop=` links):
@@ -374,7 +374,8 @@ API budget on static lookups.
 
 ## APIs
 
-Both data sources are public JSON APIs called directly from the browser (CORS allows it).
+The provider APIs are called by the Cloudflare Worker, not directly by the browser. The
+Worker adds the provider credentials and caches static route/stop data.
 
 ### WMATA (Washington DC)
 
@@ -386,7 +387,7 @@ WMATA (the Washington Metropolitan Area Transit Authority) runs DC's bus system
 | `GET https://api.wmata.com/Bus.svc/json/jStops` | Nearby stops: `?Lat=&Lon=&Radius=` → `{ Stops: [{ StopID, Name, Lat, Lon, Routes }] }` | `jStops?Lat=38.93468&Lon=-77.04512&Radius=300` |
 | `GET https://api.wmata.com/NextBusService.svc/json/jPredictions` | Arrivals for one stop: `?StopID=` → `{ StopName, Predictions: [{ Minutes, RouteID, DirectionText, VehicleID, TripID }] }` | `jPredictions?StopID=1002135` |
 
-Both require an `api_key` query parameter.
+The Worker adds the `api_key` parameter server-side.
 
 - **Developer portal / docs / key sign-up:** <https://developer.wmata.com>
 - **Support:** `api-support@wmata.com`
@@ -396,8 +397,8 @@ Both require an `api_key` query parameter.
 
 ### TfL (London)
 
-The TfL Unified API is JSON and browser-callable. The key is optional at low volume;
-the provider adds `app_key` when one is configured.
+The TfL Unified API is JSON. The key is optional at low volume; the Worker adds
+`app_key` when `TFL_APP_KEY` is configured.
 
 | Endpoint | Purpose |
 |----------|---------|
@@ -409,7 +410,8 @@ the provider adds `app_key` when one is configured.
 
 - **Developer portal / docs:** <https://api.tfl.gov.uk> (register for an `app_key`).
 - `?city=london` forces the city; the default like is Oxford Circus.
-- A User-Agent header is sent because TfL's edge rejects some default client strings.
+- The Worker sends a User-Agent header because TfL's edge rejects some default client
+strings.
 - TfL's whole-mode stop dumps are tens of MB, so London does **not** preload a bus
   directory. The route picker requests one line's stops on demand
   (`/Line/{id}/StopPoints`) and Tube/Overground/DLR stations are merged from per-line
@@ -425,7 +427,7 @@ the provider adds `app_key` when one is configured.
 
 ### MBTA (Boston)
 
-The MBTA v3 API uses JSON:API and an `api_key` query parameter:
+The MBTA v3 API uses JSON:API. The Worker adds the `api_key` query parameter:
 
 | Endpoint | Purpose |
 |----------|---------|
@@ -435,8 +437,7 @@ The MBTA v3 API uses JSON:API and an `api_key` query parameter:
 
 - **Developer portal / docs / key sign-up:** <https://www.mbta.com/developers/v3-api>
 - Boston bus mode uses `route_type=3`; subway/light rail uses `route_type=0,1`; commuter rail uses `route_type=2`.
-- The MBTA key is encrypted in `MBTA_KEY_BLOB` and decrypted into `MBTA_KEY` after unlock
-  (same client-side caveat as the WMATA key).
+- The MBTA key is stored as the `MBTA_API_KEY` Worker secret.
 - Boston transit data is provided by the MBTA (<https://www.mbta.com>).
 
 ### MTA (New York City)
@@ -469,36 +470,40 @@ slash must be percent-encoded (`%2F`) or the gateway returns 403.
 
 ## API key handling
 
-This is the one part that needs care, so it's called out explicitly.
+Provider credentials are **Worker secrets**. The browser never receives them, and the page
+has no access password or key-decryption code.
 
-### The hard truth
+The Worker adds WMATA `api_key`, MBTA `api_key`, and optional TfL `app_key` server-side. A
+request that supplies its own credential is ignored: only allowlisted query parameters are
+forwarded, and the Worker overwrites the credential from its environment.
 
-`mta26.html` is a **public static page**. There is **no way to keep an API key secret in a
-client-side page** — anyone who opens the page, inspects the network tab, or clones the repo
-can read the key. Treat any key used here as **public and disposable**. (The key currently
-shipped in `mta26.html` has been public in the page and in git history for a long time and
-should be considered burned.)
+### Set or rotate keys
 
-The code keeps each key in **one encrypted place** — `KEY_BLOB` for WMATA and
-`MBTA_KEY_BLOB` for MBTA — decrypted into `API_KEY` / `MBTA_KEY` only after the access
-password is entered. Rotating a key means replacing its blob.
+```bash
+cd cloudflare
+wrangler secret put WMATA_API_KEY
+wrangler secret put MBTA_API_KEY
+wrangler secret put TFL_APP_KEY
+```
 
-### Get your own key
+Or put the values in the ignored `cloudflare/.dev.vars` file and run
+`npm --prefix cloudflare run start`; the script uploads them.
 
-1. Sign in / create an account at **<https://developer.wmata.com>**.
-2. Request a key for the Metro/Bus API (free).
-3. Paste it into `mta26.html` → `const API_KEY = "..."`.
+- WMATA key portal: <https://developer.wmata.com>
+- MBTA key portal: <https://www.mbta.com/developers/v3-api>
+- TfL key portal: <https://api.tfl.gov.uk>
 
-Because it's a personal page, the simplest and recommended approach is a **dedicated
-throwaway key**: use a key you only use for this app so a scrape of it can't affect anything
-else, and rotate it whenever it seems compromised.
+Rotate a key by updating the Worker secret and redeploying. The old client-side blobs have
+been removed from the app source; treat any key that was ever shipped in the public page or
+git history as burned.
 
 ### Rate limits & self-throttling
 
-WMATA enforces per-key request limits (the exact number isn't published). The app behaves
-politely on its own:
+WMATA enforces per-key request limits (the exact number is not published). The app and
+Worker behave politely:
 
-- Each request retries **once** after a 1.5 s backoff on a `429` or timeout.
+- The Worker micro-caches live predictions for 5-10 s and caches static topology for 12-24 h.
+- Each browser request retries **once** after a 1.5 s backoff on a `429` or timeout.
 - If a `429` is still returned, the refresh interval stretches **5×** for the next cycle
   (150 s at the 30 s default) and the status line shows "API rate limit hit, slowing
   refresh".
@@ -509,36 +514,21 @@ politely on its own:
   re-fetch stop lists, route details, terminal stops, or connection chips.
 - MBTA bus predictions and Metro station predictions are batched; a larger stop cluster
   does not multiply the request count.
-
-### If you'd rather the key never be public
-
-Use a **tiny serverless proxy** that holds the key server-side and forwards the request. The
-browser then never sees the key. Overkill for one page, but the "correct" architecture:
-
-```js
-// e.g. a Cloudflare Worker / GitHub Actions Function / any serverless function
-export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-    const api = new URL("https://api.wmata.com" + url.pathname + url.search);
-    api.searchParams.set("api_key", env.WMATA_API_KEY);   // secret, server-side only
-    return fetch(api);
-  },
-};
-```
-
-…and point `const WMATA_API = "https://your-proxy.example"` in `mta26.html` at it (drop the
-`API_KEY` usage). Pick whichever matches how much you trust the key.
-
 ---
 
 ## Files
 
 | Path | What |
 |------|------|
-| `mta26.html` | **Current app shell.** Inline CSS + the page app; no build step. |
+| `likestop.html` | **Current app shell.** Inline CSS + the page app; no build step. |
+| `js/core/config.js` | Worker API base URLs; no provider credentials. |
 | `js/core/http.js` | Shared transport (timeout, retry, 429, memo, binary feeds). |
 | `js/core/gtfsrt.js` | GTFS-Realtime protobuf reader (MTA feeds). |
+| `js/cities/*.js` | City providers, config, and themes for DC, Boston, London, NYC. |
+| `server/src/index.js` | Cloudflare Worker: provider allowlist, secrets, CORS, caching. |
+| `cloudflare/config.json` | Cloudflare resource names and Pages/Worker settings. |
+| `scripts/cloudflare/*.mjs` | Setup, start, stop, and reset the Cloudflare environment. |
+| `CONFIG-DESIGN.md`, `SERVER-DESIGN.md` | Cloudflare architecture and lifecycle documentation. |
 | `js/cities/*.js` | City providers, config, and themes for DC, Boston, London, NYC. |
 | `js/cities/nyc-data.js` | Generated NYC stations/routes/platform map. |
 | `scripts/build-nyc-data.mjs` | Regenerates `nyc-data.js` from the subway, LIRR and Metro-North GTFS zips. |
@@ -564,13 +554,18 @@ There's no build step. Serve the repo over HTTP (more reliable for geolocation t
 
 ```bash
 python3 -m http.server 8000
-# → http://localhost:8000/mta26.html
+# → http://localhost:8000/likestop.html
 ```
 
 ## Deploy
 
-Push to **`main`** — the `static.yml` workflow uploads the entire repo to GitHub Pages
-automatically. There's no `index.html`, so open the page directly at `/<file>.html`.
+Two static targets are supported:
+
+- **GitHub Pages:** push to **`main`** — the `static.yml` workflow uploads the entire repo
+  automatically. Open `/likestop.html`.
+- **Cloudflare Pages + Worker:** `npm --prefix cloudflare install`, then
+  `npm --prefix cloudflare run setup` and `npm --prefix cloudflare run start`. The page is
+  served by Pages and calls the Worker at the URL in `js/core/config.js`.
 
 ## Maintenance
 
@@ -580,7 +575,7 @@ automatically. There's no `index.html`, so open the page directly at `/<file>.ht
 - **Re-look-up a stop** if one starts showing "predictions unavailable":
 
   ```bash
-  curl "https://api.wmata.com/Bus.svc/json/jStops?api_key=YOUR_API_KEY&Lat=38.93468&Lon=-77.04512&Radius=300"
+  curl "https://api.likestop.workers.dev/v1/wmata/Bus.svc/json/jStops?Lat=38.93468&Lon=-77.04512&Radius=300"
   ```
 
   and use the current `StopID` values from the response.

@@ -1,6 +1,5 @@
 // ── London adapter (TfL Unified API) ─────────────────────────────────
-// The TfL key is optional for low-volume use; add it later by setting
-// TFL_KEY (or TFL_KEY_BLOB) in mta26.html. Endpoints used here:
+// Endpoints used here:
 //   /StopPoint?lat=&lon=&radius=       nearby stops
 //   /StopPoint/{id}                    one stop/station
 //   /StopPoint/{id}/Arrivals           all modes at a station
@@ -10,19 +9,16 @@
 //   /StopPoint/Mode/{modes}            rail stations
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
-    const API = "https://api.tfl.gov.uk";
+    const API = Likestop.apiBase("tfl");
 
     function tflGet(path, query, timeoutMs) {
-        return MTA.http.get({
+        return Likestop.http.get({
             url: API + path,
             query: query || {},
-            key: typeof TFL_KEY !== "undefined" ? TFL_KEY : "",
-            keyParam: "app_key",
             timeoutMs: timeoutMs || 15000,
             memoize: !/\/Arrivals/i.test(path),
-            headers: { "User-Agent": "like-a-bus/1.0" },
         });
     }
 
@@ -485,7 +481,7 @@
         return "#DC241F";                       // London bus red
     }
 
-    MTA.registerCity({
+    Likestop.registerCity({
         id: "london",
         name: "London",
         agency: "TfL",

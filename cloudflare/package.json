@@ -1,0 +1,17 @@
+{
+  "name": "likestop-cloudflare",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "setup": "node ../scripts/cloudflare/setup.mjs",
+    "start": "node ../scripts/cloudflare/start.mjs",
+    "stop": "node ../scripts/cloudflare/stop.mjs",
+    "reset": "node ../scripts/cloudflare/reset.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

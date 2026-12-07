@@ -1,5 +1,5 @@
 // Shared page-script source for the vm suites: reads the provider modules
-// and the <script> block straight out of mta26.html on every run, so the
+// and the <script> block straight out of likestop.html on every run, so the
 // suites always test the page that ships — no copy-drift between a snapshot
 // and the repo.
 "use strict";
@@ -7,12 +7,13 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..", "..");
-const HTML_PATH = path.join(ROOT, "mta26.html");
+const HTML_PATH = path.join(ROOT, "likestop.html");
 
-// Load order must match mta26.html.
+// Load order must match likestop.html.
 const MODULES = [
   "js/core/http.js",
   "js/core/gtfsrt.js",
+  "js/core/config.js",
   "js/cities/index.js",
   "js/cities/dc.js",
   "js/cities/boston.js",

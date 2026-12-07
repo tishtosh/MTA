@@ -9,8 +9,8 @@
 // subway's station/route numbers.
 (function () {
     "use strict";
-    const D = window.MTA_NYC_DATA || { routes: {}, stations: {}, platform: {}, patterns: {} };
-    const BASE = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/";
+    const D = window.LIKESTOP_NYC_DATA || { routes: {}, stations: {}, platform: {}, patterns: {} };
+    const BASE = Likestop.apiBase("mta") + "/";
     const LIRR = "LIRR:";
     const MNR = "MNR:";
 
@@ -69,7 +69,7 @@
         if (hit && Date.now() - hit.at < FEED_TTL_MS) return hit.trips;
         if (feedInflight.has(feed)) return feedInflight.get(feed);
         const load = (async () => {
-            const { data, error } = await MTA.http.get({
+            const { data, error } = await Likestop.http.get({
                 url: BASE + feed,
                 responseType: "arraybuffer",
                 timeoutMs: 15000,
@@ -78,7 +78,7 @@
             });
             if (error) throw error;
             if (!data || !data.length) throw new Error("empty feed");
-            const trips = MTA.gtfsrt.parse(data).trips;
+            const trips = Likestop.gtfsrt.parse(data).trips;
             feedCache.set(feed, { at: Date.now(), trips });
             past.set(feed, trips);
             return trips;
@@ -303,7 +303,7 @@
 
     function isCommuter(line) { return isRailLine(line); }
 
-    MTA.registerCity({
+    Likestop.registerCity({
         id: "nyc",
         name: "New York City",
         agency: "MTA",

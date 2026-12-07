@@ -1,5 +1,5 @@
 // Full-page smoke tests for the Boston and London adapters. Each city runs
-// in a fresh VM with a stubbed network, unlocks the key gate, and renders a
+// in a fresh VM with a stubbed network, starts the page, and renders a
 // deep-linked stop, so provider wiring is exercised end to end.
 "use strict";
 const vm = require("vm");
@@ -8,6 +8,7 @@ const { feedBytes } = require("./lib/gtfsrt");
 
 const script = pageScript();
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const apiPath = (pathname) => pathname.replace(/^\/v1\/(?:wmata|mbta|tfl|mta)/, "");
 
 function makeEl(id) {
   return {
@@ -93,7 +94,7 @@ async function settle(board) {
   const boston = harness("boston", "17091", async (url) => {
     bostonCalls.push(String(url));
     const u = new URL(url);
-    const p = u.pathname;
+    const p = apiPath(u.pathname);
     const now = Date.now();
     const ok = body => ({ ok: true, status: 200, json: async () => body });
     if (p.endsWith("/predictions")) {
@@ -140,7 +141,6 @@ async function settle(board) {
   });
 
   const bres = result();
-  await boston.sandbox.unlockAccess("bus");
   const bBoard = await settle(() => boston.els.linesScroll.innerHTML);
   const bHeader = boston.els.boardHeader.innerHTML;
   const bAll = bHeader + bBoard;
@@ -173,7 +173,7 @@ async function settle(board) {
   const london = harness("london", "940GZZLUOXC", async (url) => {
     londonCalls.push(String(url));
     const u = new URL(url);
-    const p = u.pathname;
+    const p = apiPath(u.pathname);
     const now = Date.now();
     const ok = body => ({ ok: true, status: 200, json: async () => body });
     if (p === "/StopPoint/940GZZLUOXC/Arrivals") {
@@ -212,7 +212,6 @@ async function settle(board) {
 
   const lres = result();
   const londonRec = lres;
-  await london.sandbox.unlockAccess("bus");
   const lBoard = await settle(() => london.els.linesScroll.innerHTML);
   const lHeader = london.els.boardHeader.innerHTML;
   const lAll = lHeader + lBoard;
@@ -233,9 +232,10 @@ async function settle(board) {
     london.els.favCommuterHeader.hidden === true);
   check(lres, "london: no WMATA/MBTA calls",
     londonCalls.every(u => !u.includes("api.wmata.com") && !u.includes("api-v3.mbta.com")));
-  check(lres, "london: registered app_key is used",
-    londonCalls.some(u => u.includes("app_key=")));
-  const londonConns = await london.sandbox.MTA.cities.london.provider.connections("bus", "940GZZLUOXC");
+  check(lres, "london: client omits app_key",
+    londonCalls.every(u => !u.includes("app_key=")) &&
+    londonCalls.some(u => u.includes("/v1/tfl/")));
+  const londonConns = await london.sandbox.Likestop.cities.london.provider.connections("bus", "940GZZLUOXC");
   const connHtml = london.sandbox.connectionBadgesHtml(londonConns, "bus", "Victoria");
   check(londonRec, "london: bus connection badge is clickable",
     /<button[^>]*class="[^"]*conn-badge/.test(connHtml));
@@ -281,7 +281,7 @@ async function settle(board) {
   const nycCalls = [];
   const nyc = harness("nyc", "", async (url) => {
     nycCalls.push(String(url));
-    const m = /mtagtfsfeeds\/([^?]+)/.exec(String(url));
+    const m = /(?:\/v1\/mta\/|mtagtfsfeeds\/)([^?]+)/.exec(String(url));
     const id = m ? decodeURIComponent(m[1]) : "";
     const now = Date.now();
     let trips = [];
@@ -303,7 +303,6 @@ async function settle(board) {
   }, "?city=nyc");
 
   const nres = result();
-  await nyc.sandbox.unlockAccess("bus");
   await wait(300);
   check(nres, "nyc: city mark menu lists every city",
     ["Washington DC", "Boston", "London", "New York City"]

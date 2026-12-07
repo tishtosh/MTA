@@ -1,6 +1,6 @@
 // Node test for the piece 7b pipeline: anchorStop (no directory hard-gate)
 // + heroCardHtml (stop name + Next bus). Extracts the real code from
-// the page's <script> (from mta26.html, via lib/extract) into a VM sandbox;
+// the page's <script> (from likestop.html, via lib/extract) into a VM sandbox;
 // state vars are sandbox globals.
 const fs = require("fs");
 const vm = require("vm");

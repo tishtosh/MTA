@@ -8,7 +8,7 @@ const vm = require("vm");
 
 const ROOT = path.join(__dirname, "..");
 const MODULES = [
-  "js/core/http.js", "js/cities/index.js", "js/cities/dc.js",
+  "js/core/http.js", "js/core/config.js", "js/cities/index.js", "js/cities/dc.js",
   "js/cities/boston.js", "js/cities/london.js", "js/ui/icons.js",
 ];
 const source = MODULES.map(m => fs.readFileSync(path.join(ROOT, m), "utf8")).join("\n;\n");
@@ -44,7 +44,7 @@ function check(name, cond, extra) {
   if (cond) { pass++; console.log("PASS " + name + (extra ? "  " + extra : "")); }
   else { fail++; console.log("FAIL " + name + (extra ? "  " + extra : "")); }
 }
-const cities = sandbox.MTA.cities;
+const cities = sandbox.Likestop.cities;
 
 check("registry has dc, boston, london",
   !!cities.dc && !!cities.boston && !!cities.london);
@@ -204,9 +204,9 @@ responses.push({
   check("boston: badge class", cities.boston.theme.badgeClass().includes("boston-bus"));
   check("dc: metro color", cities.dc.theme.metroColor("RD") === "#c62828");
 
-  const iconL = sandbox.MTA.icons.html("london", "subway");
-  const iconB = sandbox.MTA.icons.html("boston", "subway");
-  const iconD = sandbox.MTA.icons.html("dc", "bus");
+  const iconL = sandbox.Likestop.icons.html("london", "subway");
+  const iconB = sandbox.Likestop.icons.html("boston", "subway");
+  const iconD = sandbox.Likestop.icons.html("dc", "bus");
   check("london icon is a roundel SVG", iconL.includes("<svg") && iconL.includes("<circle"));
   check("boston icon uses the T", iconB.includes(">T<"));
   check("dc bus icon is standalone SVG", iconD.includes("<svg") && !iconD.includes("fa-"));

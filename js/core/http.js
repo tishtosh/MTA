@@ -3,11 +3,11 @@
 // (timeout, one retry after a 429/network failure, short-lived memo) so
 // providers only describe endpoints and response shapes.
 //
-// Classic script (no build step): it attaches to window.MTA and is loaded
+// Classic script (no build step): it attaches to window.Likestop and is loaded
 // before the providers and the page app.
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
     const MEMO_MS = 6000;
     const memo = new Map();
@@ -100,7 +100,7 @@
         return { data: null, error: lastError };
     }
 
-    MTA.http = {
+    Likestop.http = {
         get,
         sleep,
         clearMemo: () => memo.clear(),

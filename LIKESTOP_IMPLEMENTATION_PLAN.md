@@ -1,6 +1,6 @@
-# mta26.html bus arrival board
+# Likestop bus arrival board
 
-Implement this plan in the existing single-file page. Read `mta26.html` first and use the README for URL examples. The current page has one view with a route diagram, a ticker and an arrivals table. Make the route diagram the primary waiting view. Keep stop search, Home, Locate, explicit stop IDs and the arrivals table working. Use inline CSS, vanilla JavaScript and the existing static hosting setup.
+Implement this plan in the existing single-file page. Read `likestop.html` first and use the README for URL examples. The current page has one view with a route diagram, a ticker and an arrivals table. Make the route diagram the primary waiting view. Keep stop search, Home, Locate, explicit stop IDs and the arrivals table working. Use inline CSS, vanilla JavaScript and the existing static hosting setup.
 
 ## What the rider should see
 
@@ -54,7 +54,7 @@ Use a quiet, high-contrast surface, saturated route accents, muted stop dots and
 
 ## Acceptance checks for OpenCode and Qwen
 
-1. Serve with `python3 -m http.server 8000` and open `http://localhost:8000/mta26.html`. Inspect the board at a desktop width and a 360 px viewport. Confirm that the chosen stop, next ETA and destination are visible immediately and the tracks share a boarding column.
+1. Serve with `python3 -m http.server 8000` and open `http://localhost:8000/likestop.html`. Inspect the board at a desktop width and a 360 px viewport. Confirm that the chosen stop, next ETA and destination are visible immediately and the tracks share a boarding column.
 2. Test selecting a stop, clearing it, Home, Locate and single- and multiple-stop deep links. Use `?busstop=1002135` and `?busstop=1002135,1002130` if those IDs still resolve. Verify the opposite-side grouping against a confirmed pair. Also test a nearby same-direction stop and an ambiguous intersection.
 3. Check with controlled responses for two approaching buses, a due bus, an ETA increase, a bus that disappears, a branch or short turn, a repeated stop ID and a missing vehicle ID. Check that stop order matches the data and the same route at two curbs receives the correct independent ETAs. Tab to a stop, open its details with the keyboard, and confirm focus survives a refresh.
 4. Simulate unavailable route details, missing and stale positions, empty predictions, a one-sided failure, a 429, and switching stops while old requests are pending. Confirm the board remains readable and no prior stop's data leaks into the new selection.

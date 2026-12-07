@@ -99,7 +99,7 @@ Normalise to the app's prediction shape:
 ## 5. IDs and static data
 
 Add `scripts/build-nyc-data.mjs` (node, no deps: `https` + `zlib.inflateRaw` to read
-the zips) that writes `js/cities/nyc-data.js` as `window.MTA_NYC_DATA = {...}` — a
+the zips) that writes `js/cities/nyc-data.js` as `window.LIKESTOP_NYC_DATA = {...}` — a
 classic script, so it works from `file://` with no fetch/CORS.
 
 Contents (small, tens of KB):
@@ -121,7 +121,7 @@ on-demand model rather than a full directory dump.
 ## 6. Provider (`js/cities/nyc.js`)
 
 ```js
-MTA.registerCity({
+Likestop.registerCity({
   id: "nyc", name: "New York City",
   center: { lat: 40.7580, lon: -73.9855 },   // Times Sq
   defaultStopId: "127",                      // Times Sq–42 St (parent)
@@ -143,10 +143,10 @@ MTA.registerCity({
     departures,                      // Bus Time stop-monitoring per stop
     stopSchedule: async () => [],    // phase 3
     routeDetails: async () => null,
-    metroStations,                   // MTA_NYC_DATA.stations + lines
+    metroStations,                   // LIKESTOP_NYC_DATA.stations + lines
     metroLive,                       // GTFS-RT decode + group (below)
     metroPath,                       // patterns
-    metroRoutes,                     // MTA_NYC_DATA.routes
+    metroRoutes,                     // LIKESTOP_NYC_DATA.routes
     busRouteDirectory,               // routes-for-location (near point), cached
     stopsForRoute, busRoutesForQuery,
     place, connections, connectionsReady: () => true, resetCaches,
@@ -176,7 +176,7 @@ Recommendation: **one city, geographic scoping — not a separate "Metro-North" 
 2. Model them as **commuter lines in `metro` mode** (`isCommuter()` true), exactly
    as Boston does with commuter rail. The hero already says "Next train" and the
    commuter circle icon exists.
-3. Keep the **whole** MNR/LIRR network in `MTA_NYC_DATA` so patterns and
+3. Keep the **whole** MNR/LIRR network in `LIKESTOP_NYC_DATA` so patterns and
    "Next stops…" resolve to Poughkeepsie, New Haven, Montauk, etc. but scope the
    *surfaces*:
    * `nearbyStops()` radius stays 1,000 ft — a user physically in Yonkers or
@@ -198,12 +198,12 @@ Recommendation: **one city, geographic scoping — not a separate "Metro-North" 
 A board at Times Sq touches 4 subway feeds (123, 7, NQRW, ACE) ≈ 1.5 MB/refresh if
 naive. Mitigate:
 
-* fetch per feed with a 45–60 s TTL + in-flight dedupe (`MTA.http` memo is 6 s;
+* fetch per feed with a 45–60 s TTL + in-flight dedupe (`Likestop.http` memo is 6 s;
   add a per-provider `feedCache`), so the 30 s board tick usually re-parses
   nothing or one group;
 * abort superseded requests (`boardToken` pattern already used);
 * prefer one feed per nearby complex, not per station;
-* add `responseType: "arraybuffer"` to `MTA.http.get` (`js/core/http.js` is
+* add `responseType: "arraybuffer"` to `Likestop.http.get` (`js/core/http.js` is
   JSON-only today) and decode with `js/core/gtfsrt.js`;
 * optional later: protobuf gzip is already handled by the browser's
   `content-encoding`; no manual inflate needed.
@@ -217,7 +217,7 @@ naive. Mitigate:
 | `js/core/gtfsrt.js` | new protobuf wire decoder |
 | `js/core/http.js` | binary response mode |
 | `js/cities/index.js` | registered city appears automatically; no change beyond load order |
-| `mta26.html` | add `<script>` tags, `NYC_BUS_KEY_BLOB` + decrypt in `unlockAccess`, city `<option>` is generated from the registry |
+| `likestop.html` | add `<script>` tags; the city `<option>` is generated from the registry |
 | `js/ui/icons.js` | `nyc` mode icon (neutral subway glyph; no MTA roundel) |
 | `scripts/build-nyc-data.mjs` | static GTFS → `nyc-data.js` |
 | `test/nyctest.js` | provider contract + GTFS-RT decode + terminus headsign + terminating drop |

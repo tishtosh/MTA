@@ -14,7 +14,7 @@
 "use strict";
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
     const utf8 = new TextDecoder();
 
@@ -185,5 +185,5 @@
         return { timestamp, trips };
     }
 
-    MTA.gtfsrt = { parse };
+    Likestop.gtfsrt = { parse };
 })();

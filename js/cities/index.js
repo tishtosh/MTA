@@ -4,16 +4,16 @@
 // provider/theme instead of branching on a city name.
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
-    MTA.cityRegistry = {};
-    MTA.registerCity = function (city) {
+    Likestop.cityRegistry = {};
+    Likestop.registerCity = function (city) {
         if (!city || !city.id) throw new Error("city registration needs an id");
-        MTA.cityRegistry[city.id] = city;
+        Likestop.cityRegistry[city.id] = city;
     };
 
-    const CITIES = MTA.cityRegistry;
-    MTA.cities = CITIES;
+    const CITIES = Likestop.cityRegistry;
+    Likestop.cities = CITIES;
     const CITY_COOKIE = "mta_city";
 
     function readCityCookie() {
@@ -109,7 +109,7 @@
         isBoston,
         isLondon,
     };
-    Object.assign(MTA, api);
+    Object.assign(Likestop, api);
 
     // The page script is a classic script too, so it shares these globals.
     Object.assign(window, api);

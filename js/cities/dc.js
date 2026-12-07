@@ -4,16 +4,14 @@
 // city registry.
 (function () {
     "use strict";
-    window.MTA = window.MTA || {};
+    window.Likestop = window.Likestop || {};
 
-    const API = "https://api.wmata.com";
+    const API = Likestop.apiBase("wmata");
 
     function dcGet(path, query, timeoutMs) {
-        return MTA.http.get({
+        return Likestop.http.get({
             url: API + path,
             query,
-            key: typeof API_KEY !== "undefined" ? API_KEY : "",
-            keyParam: "api_key",
             timeoutMs: timeoutMs || 12000,
             memoize: !/jPredictions|GetPrediction/i.test(path),
         });
@@ -314,7 +312,7 @@
         SV: "Silver", GR: "Green", YL: "Yellow",
     };
 
-    MTA.registerCity({
+    Likestop.registerCity({
         id: "dc",
         name: "Washington DC",
         agency: "WMATA",
