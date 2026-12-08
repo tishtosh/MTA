@@ -1985,17 +1985,45 @@ function isLike(kind, id) {
 function ensureAirportDefaults() {
     const hadNoLikes = !likes.length;
     const added = [];
+    const renamed = [];
+    const pruned = [];
+    const defFav = defaultLike();
     const defs = (cityCfg().defaults && cityCfg().defaults.airport) || {};
+    // Older builds injected the city's defaultLike into Airport. Repair that
+    // once per city (not on every load, so a deliberate re-add survives).
+    const pruneFlag = `mta_airport_prune_${cityCfg().storageKey || cityCfg().id}`;
+    let shouldPrune = true;
+    try { shouldPrune = !localStorage.getItem(pruneFlag); } catch (e) { /* prune */ }
     for (const kind of ["bus", "metro"]) {
         const defaults = (defs[kind] || []).map(e => ({
             id: String(e.id), name: e.name || "", route: e.route || ""
         }));
-        if (!defaults.length) continue;
         const cur = readShortcutsFor(kind);
         const list = shortcutList(cur.airport).map(e => Object.assign({}, e));
         let changed = false;
+        const favId = defFav && defFav.id != null ? String(defFav.id) : "";
+        if (shouldPrune && favId && defFav.kind === kind &&
+            !defaults.some(e => e.id === favId)) {
+            for (let i = list.length - 1; i >= 0; i--) {
+                if (String(list[i].id) === favId) {
+                    pruned.push({ kind, id: favId });
+                    list.splice(i, 1);
+                    changed = true;
+                }
+            }
+        }
         for (const e of defaults) {
-            if (list.some(x => String(x.id) === e.id)) continue;
+            const hit = list.find(x => String(x.id) === e.id);
+            if (hit) {
+                // Keep saved default names in sync when the config is renamed.
+                if (hit.name !== e.name || hit.route !== e.route) {
+                    hit.name = e.name;
+                    hit.route = e.route;
+                    renamed.push({ kind, id: e.id, name: e.name, route: e.route });
+                    changed = true;
+                }
+                continue;
+            }
             list.push(e);
             added.push({ kind, id: e.id, name: e.name, route: e.route });
             changed = true;
@@ -2005,12 +2033,30 @@ function ensureAirportDefaults() {
             writeShortcutsFor(kind, cur);
         }
     }
-    if (added.length) shortcuts = readShortcutCookie();
+    if (shouldPrune) {
+        try { localStorage.setItem(pruneFlag, "1"); } catch (e) { /* session-only */ }
+    }
+    if (pruned.length) {
+        const order = readBookmarkOrder("airport");
+        const drop = new Set(pruned.map(p => bookmarkKey(p.kind, p.id)));
+        const next = order.filter(k => !drop.has(k));
+        if (next.length !== order.length) writeBookmarkOrder("airport", next);
+    }
+    if (added.length || renamed.length || pruned.length) shortcuts = readShortcutCookie();
     for (const e of added) {
         if (!isLike(e.kind, e.id))
             likes.push({ kind: e.kind, id: e.id, name: e.name, route: e.route });
     }
-    if (added.length) writeLikes();
+    let likesChanged = added.length > 0;
+    for (const e of renamed) {
+        const hit = likes.find(l => l.kind === e.kind && String(l.id) === String(e.id));
+        if (hit) {
+            hit.name = e.name;
+            hit.route = e.route;
+            likesChanged = true;
+        }
+    }
+    if (likesChanged) writeLikes();
     // With no likes at all, the airport is the default saved set.
     const airport = allSlotEntries("airport");
     if (hadNoLikes && airport.length) {

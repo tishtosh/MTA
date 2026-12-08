@@ -29,6 +29,9 @@ const args = fs.existsSync(localWrangler)
     : ["wrangler", "dev"];
 const port = process.env.PORT || "8787";
 args.push("--port", port, "--ip", process.env.HOST_IP || "0.0.0.0");
+// Serve the staged static site through the same Worker. Passing --assets keeps
+// this working even after a production deploy rewrites server/wrangler.toml.
+args.push("--assets", pagesDir);
 
 console.log(`Serving ${path.relative(ROOT, pagesDir)} + /v1 on http://localhost:${port}`);
 const child = spawn(command, args, { cwd: path.join(ROOT, "server"), stdio: "inherit" });

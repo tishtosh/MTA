@@ -147,8 +147,9 @@ The **city menu** (top-left city mark) selects the transport system:
 - **Theme:** accent `#0019a8`, 2 px badges; hero bus `#f2d7d5` / `#5a1a16`, hero rail
   `#dbe4f7` / `#14225c`.
 - **Defaults:** Oxford Circus (`940GZZLUOXC`); Heathrow Terminals 2 & 3 (Piccadilly).
-- **Quirks:** per-station `Arrivals`; rows are deduped by vehicle; trains terminating at
-  the station are dropped using `destinationNaptanId`; there is no whole-mode bus dump
+- **Quirks:** per-station `Arrivals`; rows are deduped by vehicle; terminating services
+  are dropped at through stations using `destinationNaptanId`, but kept when the whole
+  feed terminates there (a terminus such as Heathrow T4/T5 or Uxbridge); there is no whole-mode bus dump
   (line stop lists are fetched on demand); branch segments are stitched into a stop
   graph for "Next stops…"; Overground bands use the railcar gaps.
 

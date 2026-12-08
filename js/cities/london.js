@@ -171,15 +171,24 @@
     }
 
     // A service whose published destination is the station it is arriving at
-    // is terminating there: nobody boards it, so it is not an arrival for this
-    // board. TfL names that station in destinationNaptanId.
+    // is terminating there. TfL names that station in destinationNaptanId.
     function terminatesHere(a, stopId) {
         if (!stopId || a.destinationNaptanId == null) return false;
         return String(a.destinationNaptanId) === String(stopId);
     }
 
+    // At a through station, drop terminating services (nobody boards them
+    // onward). At a terminus every service terminates there — keeping them is
+    // the only way the board can show anything (e.g. Heathrow T4/T5,
+    // Uxbridge, Cockfosters).
+    function arrivalsForBoard(list, stopId) {
+        const rows = Array.isArray(list) ? list : [];
+        const terminating = rows.filter(a => terminatesHere(a, stopId));
+        if (rows.length && terminating.length === rows.length) return rows;
+        return rows.filter(a => !terminatesHere(a, stopId));
+    }
+
     function toPrediction(a, stopId) {
-        if (terminatesHere(a, stopId)) return null;
         const at = parseTflTime(a.expectedArrival)
             || parseTflTime(a.timestamp) + Number(a.timeToStation || 0) * 1000;
         if (!Number.isFinite(at)) return null;
@@ -213,7 +222,7 @@
             if (error) throw error;
             const seen = new Set();
             const preds = [];
-            for (const a of (data || [])) {
+            for (const a of arrivalsForBoard(data || [], id)) {
                 const row = toPrediction(a, id);
                 if (!row) continue;
                 const key = row.routeRef + "|" + (row.vehicle || row.at);
@@ -343,8 +352,9 @@
             const { data, error } = await tflGet(
                 `/StopPoint/${encodeURIComponent(code)}/Arrivals`);
             if (error) return;
-            out[code] = (data || [])
-                .filter(a => RAIL_MODES.has(String(a.modeName || "")))
+            const rail = (data || [])
+                .filter(a => RAIL_MODES.has(String(a.modeName || "")));
+            out[code] = arrivalsForBoard(rail, code)
                 .map(a => toPrediction(a, code))
                 .filter(Boolean)
                 .sort((a, b) => a.min - b.min);
@@ -502,7 +512,7 @@
             airport: {
                 bus: [],
                 metro: [
-                    { id: "940GZZLUHRC", name: "Heathrow Terminals 2 & 3", route: "piccadilly" },
+                    { id: "940GZZLUHRC", name: "Heathrow Terminals 2 & 3 Underground Station", route: "piccadilly" },
                     { id: "910GHTRWAPT", name: "Heathrow Terminals 2 & 3 Rail Station", route: "elizabeth" },
                 ],
             },
