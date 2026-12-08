@@ -257,6 +257,15 @@
         }
         .bookmark-view[hidden] { display: none; }
         .bookmark-title { margin: 0 0 8px; font: 700 18px/1.3 system-ui, -apple-system, sans-serif; color: #182338; }
+        .near-radius-row {
+            display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+            font: 13px/1.4 system-ui, -apple-system, sans-serif; color: #495057;
+        }
+        .near-radius-row[hidden] { display: none; }
+        .near-radius-row label { margin: 0; font-weight: 600; color: #212529; }
+        .near-radius-row .form-select {
+            width: auto; max-width: 150px; margin-left: auto; font-size: 12px;
+        }
         /* Search view: tabs + line list + stop detail. */
         .search-view { margin: 8px 2px 18px; }
         .search-view[hidden] { display: none; }
@@ -1323,16 +1332,6 @@
                     <option value="google">Google Maps</option>
                 </select>
             </div>
-            <div class="fav-setting fav-setting-static">
-                <i class="icon icon-current-location" aria-hidden="true"></i>
-                <label class="fav-setting-name" for="nearRadiusSelect">Near me radius</label>
-                <select id="nearRadiusSelect" class="form-select form-select-sm fav-city-select" aria-label="Near me radius">
-                    <option value="1000">1,000 feet</option>
-                    <option value="mile">1 mile</option>
-                    <option value="10mi">10 miles</option>
-                    <option value="100mi">100 miles</option>
-                </select>
-            </div>
             <button id="btnRefreshToggle" class="fav-setting" type="button"
                     title="Pause timed refresh" aria-label="Pause timed refresh" aria-pressed="true">
                 <i class="icon icon-refresh" aria-hidden="true"></i>
@@ -1395,6 +1394,16 @@
     <!-- Bookmark views (Home / Work / Likes) replace the board area. -->
     <div id="bookmarkView" class="bookmark-view" hidden>
         <h4 id="bookmarkTitle" class="bookmark-title"></h4>
+        <div id="nearRadiusRow" class="near-radius-row" hidden>
+            <i class="icon icon-current-location" aria-hidden="true"></i>
+            <label for="nearRadiusSelect">Near me radius</label>
+            <select id="nearRadiusSelect" class="form-select form-select-sm" aria-label="Near me radius">
+                <option value="1000">1,000 feet</option>
+                <option value="mile">1 mile</option>
+                <option value="10mi">10 miles</option>
+                <option value="100mi">100 miles</option>
+            </select>
+        </div>
         <div id="bookmarkList" class="fav-list bookmark-list"></div>
     </div>
 
@@ -2061,6 +2070,7 @@ const gBtnSearch = document.getElementById("btnSearch");
 const gBookmarkView = document.getElementById("bookmarkView");
 const gBookmarkTitle = document.getElementById("bookmarkTitle");
 const gBookmarkList = document.getElementById("bookmarkList");
+const gNearRadiusRow = document.getElementById("nearRadiusRow");
 const gHoverTip = document.getElementById("hovertip");
 const gAcWrap = document.getElementById("acWrap");
 const gMetroWrap = document.getElementById("metroWrap");
@@ -5884,6 +5894,7 @@ async function renderBookmarkList(slot) {
     const token = ++bookmarkToken;
     const label = slot === "fav" ? "Likes" : shortcutLabel(slot);
     if (gBookmarkTitle) gBookmarkTitle.textContent = label;
+    if (gNearRadiusRow) gNearRadiusRow.hidden = true;
     const rows = bookmarkRows(slot);
     if (gBookmarkList) {
         gBookmarkList.innerHTML = rows.length ? rows.map(bookmarkCardHtml).join("")
@@ -5899,6 +5910,7 @@ async function renderBookmarkList(slot) {
 function showBoardView() {
     bookmarkSlot = null;
     bookmarkToken++;
+    if (gNearRadiusRow) gNearRadiusRow.hidden = true;
     if (gBookmarkView) gBookmarkView.hidden = true;
     if (gSearchView) { gSearchView.hidden = true; clearSearchField(); }
     if (gViewArrivals) gViewArrivals.hidden = false;
@@ -6075,6 +6087,7 @@ async function renderNearbyView(anchor) {
     bookmarkToken++;
     enterScreen({ type: "nearby" });
     if (gBookmarkTitle) gBookmarkTitle.textContent = "Nearby";
+    if (gNearRadiusRow) gNearRadiusRow.hidden = false;
     if (gBookmarkView) gBookmarkView.hidden = false;
     if (gSearchView) { gSearchView.hidden = true; clearSearchField(); }
     if (gViewArrivals) gViewArrivals.hidden = true;
@@ -8077,8 +8090,11 @@ if (gMapsSelect) {
 }
 if (gNearRadiusSelect) {
     gNearRadiusSelect.value = nearRadiusId;
-    gNearRadiusSelect.addEventListener("change",
-        () => setNearRadius(gNearRadiusSelect.value));
+    gNearRadiusSelect.addEventListener("change", () => {
+        setNearRadius(gNearRadiusSelect.value);
+        if (currentScreen && currentScreen.type === "nearby")
+            renderNearbyView(lastNearbyPos);
+    });
 }
 
 // ════════════════════════════════════════════════════════════════════

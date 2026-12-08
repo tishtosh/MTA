@@ -39,11 +39,11 @@ Open it: **https://likeabus.app/** (Cloudflare Pages) or
   and stops as result rows.
 - **Find** (chevron) opens the quick dropdown with the same Bus / rail / commuter
   sections. Settings is only reachable from the city menu: the **Maps app** choice
-  (**Apple Maps** or **Google Maps**, default Google), the **Nearby radius**
-  (1,000 feet, 1 mile, 10 miles, or 100 miles), auto-refresh, and Delete all likes.
+  (**Apple Maps** or **Google Maps**, default Google), auto-refresh, and Delete all likes.
 - **Nearby** (person icon) lists bus stops and Metro/subway/commuter-rail stations
   within the chosen radius of the current location, ordered by distance (first 25;
-  miles from 0.5 mi). Rows use the same bookmark cards as Likes/Home/Work/Airport,
+  miles from 0.5 mi). Its **Near me radius** selector (1,000 feet, 1 mile, 10 miles,
+  or 100 miles) sits above the list. Rows use the same bookmark cards as Likes/Home/Work/Airport,
   with the distance in the title line. It auto-selects the nearest city; Likes and
   Home/Work bookmarks are stored separately per city.
 - The **Bus** filter matches route numbers and stop names; at 3+ characters it expands
@@ -104,7 +104,7 @@ The **city menu** (top-left city mark) selects the transport system:
 - Likes and Home/Work bookmarks are per city (separate storage keys), so switching
   cities swaps the saved lists while keeping the current view and the last location point.
 - **Near me** uses the device location, asks before switching to a different city's
-  provider, then lists stops/stations within the radius chosen in Settings.
+  provider, then lists stops/stations within the radius chosen on the Nearby view.
 
 ### Washington DC
 
@@ -292,8 +292,9 @@ Each city sets CSS variables from `js/cities/*.js`; nothing branches on a city n
   the city picker live in the top bar; the settings submenu lives under the city mark.
 - Route labels keep the city noun where it adds meaning (`Red Line`, `Jubilee Line`)
   but never say "train". Named commuter rectangles carry the name inside the shape.
-- Nearby radius: 1,000 ft / 1 mile / 10 miles / 100 miles; distances switch to miles
-  from 0.5 mi. The Nearby view shows the first 25 by distance as bookmark cards.
+- Nearby radius: 1,000 ft / 1 mile / 10 miles / 100 miles, selected on the Nearby view;
+  distances switch to miles from 0.5 mi. The Nearby view shows the first 25 by distance
+  as bookmark cards.
 - Station names get air around separators (`Flatbush Av - Brooklyn College`,
   `Park Rd NW and 19 St NW`); line names too (`Framingham / Worcester`).
 - The city mark is a button: its menu lists the cities (current one checked) and a
