@@ -323,16 +323,18 @@
         nearbyLabel: "the Cleveland Park / 20010 corner",
         defaultStopId: "1002135",
         storageKey: "",
-        defaultLike: {
-            kind: "metro", id: "N10",
-            name: "Washington Dulles International Airport", route: "SV",
-        },
-        airportDefaults: {
-            bus: [{ id: "6000892", name: "Crystal Dr+23 St S", route: "A1X" }],
-            metro: [
-                { id: "C10", name: "Ronald Reagan Washington National Airport", route: "BL" },
-                { id: "N10", name: "Washington Dulles International Airport", route: "SV" },
-            ],
+        defaults: {
+            likes: {
+                kind: "metro", id: "N10",
+                name: "Washington Dulles International Airport", route: "SV",
+            },
+            airport: {
+              metro: [
+                  { id: "C10", name: "Ronald Reagan Washington National Airport", route: "BL" },
+                  { id: "N10", name: "Washington Dulles International Airport", route: "SV" },
+              ],
+              bus: [{ id: "6000892", name: "Crystal Dr+23 St S", route: "A1X" }],
+            },
         },
         labels: { nextBus: "Next bus", nextTrain: "Next train", stop: "stop", station: "station", railSection: "Metro" },
         capabilities: {

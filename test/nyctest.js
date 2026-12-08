@@ -86,8 +86,8 @@ const feed = id => "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/" + i
 check("nyc: registry entry", !!nyc && nyc.name === "New York City");
 check("nyc: per-city storage key", nyc.storageKey === "nyc");
 check("nyc: default airports are LGA and JFK",
-  nyc.airportDefaults.bus.some(e => e.id === "904417" && /LGA/.test(e.name)) &&
-  nyc.airportDefaults.metro.some(e => e.id === "H03" && /JFK/.test(e.name)));
+  nyc.defaults.airport.bus.some(e => e.id === "904417" && /LGA/.test(e.name)) &&
+  nyc.defaults.airport.metro.some(e => e.id === "H03" && /JFK/.test(e.name)));
 check("nyc: static data loaded", Object.keys(D.stations).length > 450);
 check("nyc: Times Sq-42 St station", !!D.stations["127"] &&
   D.stations["127"][0] === "Times Sq-42 St" &&
@@ -190,8 +190,8 @@ check("nyc: icon is the MTA city mark",
     stations.some(s => s.Code === "MNR:51" && s.Outside) &&
     stations.every(s => s.Code !== "127" || !s.Outside));
   check("nyc: airport links cover Jamaica (LIRR) and Howard Beach",
-    nyc.airportDefaults.metro.some(e => e.id === "LIRR:102") &&
-    nyc.airportDefaults.metro.some(e => e.id === "H03"));
+    nyc.defaults.airport.metro.some(e => e.id === "LIRR:102") &&
+    nyc.defaults.airport.metro.some(e => e.id === "H03"));
 
   const railNow = Date.now();
   feedBytesByUrl = {

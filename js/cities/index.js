@@ -72,7 +72,10 @@
     function isBoston() { return city === "boston"; }
     function isLondon() { return city === "london"; }
     function cityHome() { return cityCfg().center; }
-    function defaultLike() { return Object.assign({}, cityCfg().defaultLike); }
+    function defaultLike() {
+        const defaults = cityCfg() && cityCfg().defaults;
+        return Object.assign({}, defaults && defaults.likes);
+    }
 
     function nearestCity(lat, lon) {
         let best = city, bestD = Infinity;

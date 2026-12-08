@@ -494,13 +494,18 @@
         defaultStopId: "940GZZLUOXC",
         storageKey: "london",
         keyOptional: true,
-        defaultLike: {
-            kind: "metro", id: "940GZZLUOXC",
-            name: "Oxford Circus Underground Station", route: "victoria",
-        },
-        airportDefaults: {
-            bus: [],
-            metro: [{ id: "940GZZLUHRC", name: "Heathrow Terminals 2 & 3", route: "piccadilly" }],
+        defaults: {
+            likes: {
+                kind: "metro", id: "940GZZLUOXC",
+                name: "Oxford Circus Underground Station", route: "victoria",
+            },
+            airport: {
+                bus: [],
+                metro: [
+                    { id: "940GZZLUHRC", name: "Heathrow Terminals 2 & 3", route: "piccadilly" },
+                    { id: "910GHTRWAPT", name: "Heathrow Terminals 2 & 3 Rail Station", route: "elizabeth" },
+                ],
+            },
         },
         labels: {
             nextBus: "Next bus", nextTrain: "Next train",

@@ -546,24 +546,27 @@
         nearbyByDefault: true,
         defaultStopId: "9022001010291001",
         storageKey: "stockholm",
-        defaultLike: {
-            kind: "metro", id: "9021001001051000",
-            name: "T-Centralen", route: "9011001001000000",
-        },
-        airportDefaults: {
-            bus: [],
-            metro: [
-                { id: ARLANDA_SOUTH, name: "Arlanda South (T2/T3/T4)", route: ARLANDA_ROUTE },
-                { id: ARLANDA_NORTH, name: "Arlanda North (T5)", route: ARLANDA_ROUTE },
+        units: "metric",
+        defaults: {
+            likes: {
+                kind: "metro", id: "9021001001051000",
+                name: "T-Centralen", route: "9011001001000000",
+            },
+            airport: {
+                bus: [],
+                metro: [
+                    { id: ARLANDA_SOUTH, name: "Arlanda South (T2/T3/T4)", route: ARLANDA_ROUTE },
+                    { id: ARLANDA_NORTH, name: "Arlanda North (T5)", route: ARLANDA_ROUTE },
+                ],
+            },
+            home: [
+                { kind: "metro", id: "9021001005011000", name: "Stockholms central", route: "9011001004000000" },
+            ],
+            work: [
+                { kind: "metro", id: "9021001004303000", name: "Kungsträdgården", route: "9011001000700000" },
+                { kind: "metro", id: "9021001003031000", name: "Kungsträdgården", route: "9011001001000000" },
             ],
         },
-        homeDefaults: [
-            { kind: "metro", id: "9021001005011000", name: "Stockholms central", route: "9011001004000000" },
-        ],
-        workDefaults: [
-            { kind: "metro", id: "9021001004303000", name: "Kungsträdgården", route: "9011001000700000" },
-            { kind: "metro", id: "9021001003031000", name: "Kungsträdgården", route: "9011001001000000" },
-        ],
         labels: {
             nextBus: "Next bus", nextTrain: "Next train",
             stop: "stop", station: "station", towards: "towards",
