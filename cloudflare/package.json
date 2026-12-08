@@ -8,6 +8,7 @@
   "scripts": {
     "setup": "node ../scripts/cloudflare/setup.mjs",
     "start": "node ../scripts/cloudflare/start.mjs",
+    "staging": "node ../scripts/cloudflare/staging.mjs",
     "stop": "node ../scripts/cloudflare/stop.mjs",
     "reset": "node ../scripts/cloudflare/reset.mjs"
   },

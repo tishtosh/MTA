@@ -70,12 +70,33 @@ function normalizeOrigin(value) {
     return withScheme.replace(/\/+$/, "");
 }
 
-export function pagesDevOrigin() {
-    return normalizeOrigin(`https://${config.pages.project}.pages.dev`);
+function projectOrigin(project) {
+    return normalizeOrigin(`https://${project}.pages.dev`);
 }
 
-export function pagesOrigin() {
-    return normalizeOrigin(config.pages.customDomain) || pagesDevOrigin();
+export function pagesDevOrigin() {
+    return projectOrigin(config.pages.project);
+}
+
+export function pagesOrigin(target = config.pages) {
+    return normalizeOrigin(target.customDomain) || projectOrigin(target.project);
+}
+
+// Optional second Pages project used for a public staging deployment. It
+// reuses pages.include / pages.indexFrom and deploys to its own project.
+export function stagingTarget() {
+    const staging = config.staging;
+    if (!staging || !staging.project) return null;
+    return {
+        project: staging.project,
+        branch: staging.branch || config.pages.branch,
+        customDomain: staging.customDomain || "",
+    };
+}
+
+export function stagingOrigin() {
+    const target = stagingTarget();
+    return target ? projectOrigin(target.project) : "";
 }
 
 export function fallbackWorkerUrl() {
@@ -103,6 +124,17 @@ function wranglerEnv() {
     const env = { ...process.env };
     const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || config.accountId;
     if (accountId) env.CLOUDFLARE_ACCOUNT_ID = accountId;
+    // A local API token can live in process.env, config.local.json
+    // ("apiToken" or "cloudflare.apiToken"), or cloudflare/.dev.vars
+    // (CLOUDFLARE_API_TOKEN). Never commit it.
+    let token = process.env.CLOUDFLARE_API_TOKEN ||
+        config.apiToken ||
+        (config.cloudflare && config.cloudflare.apiToken) || "";
+    if (!token && fs.existsSync(DEV_VARS_FILE)) {
+        const vars = parseDotenv(fs.readFileSync(DEV_VARS_FILE, "utf8"));
+        token = vars.CLOUDFLARE_API_TOKEN || "";
+    }
+    if (token) env.CLOUDFLARE_API_TOKEN = token;
     return env;
 }
 
@@ -228,21 +260,21 @@ export function ensureKvNamespace() {
     return match[1];
 }
 
-export function ensurePagesProject() {
+export function ensurePagesProject(target = config.pages) {
     const result = wrangler([
-        "pages", "project", "create", config.pages.project,
-        "--production-branch", config.pages.branch,
+        "pages", "project", "create", target.project,
+        "--production-branch", target.branch,
         "--force",
     ], { capture: true, quiet: true, allowFailure: true });
     const output = combinedOutput(result);
     if (result.error || result.status !== 0) {
         if (/already exists|already[\s-]+exists|project.*exists/i.test(output)) {
-            console.log(`Pages project: ${config.pages.project} (exists)`);
+            console.log(`Pages project: ${target.project} (exists)`);
             return;
         }
-        throw new Error(`Could not create Pages project ${config.pages.project}:\n${output.trim()}`);
+        throw new Error(`Could not create Pages project ${target.project}:\n${output.trim()}`);
     }
-    console.log(`Created Pages project: ${config.pages.project}`);
+    console.log(`Created Pages project: ${target.project}`);
 }
 
 function escapeHtml(value) {
@@ -270,8 +302,8 @@ function writeHeaders(dir, lines) {
     fs.writeFileSync(path.join(dir, "_headers"), `${lines.join("\n")}\n`);
 }
 
-export function buildPagesSite() {
-    const dir = clearDir(path.join(STATE_DIR, "pages"));
+export function buildPagesSite(dirName = "pages") {
+    const dir = clearDir(path.join(STATE_DIR, dirName));
     for (const entry of config.pages.include) {
         const copied = copyPath(path.join(ROOT, entry), path.join(dir, entry));
         if (!copied) console.warn(`Pages include not found, skipping: ${entry}`);
@@ -349,6 +381,7 @@ export function writeWorkerConfig(enabled, analyticsEnabled = true) {
         ...(config.api.allowedOrigins || []),
         pagesDevOrigin(),
         normalizeOrigin(config.pages.customDomain),
+        stagingOrigin(),
     ].filter(Boolean))];
     const lines = [
         `name = ${JSON.stringify(config.worker.name)}`,
@@ -436,14 +469,14 @@ export function uploadSecrets() {
     }
 }
 
-export function deployPages(dir) {
-    ensurePagesProject();
+export function deployPages(dir, target = config.pages) {
+    ensurePagesProject(target);
     const result = wrangler([
         "pages", "deploy", dir,
-        "--project-name", config.pages.project,
-        "--branch", config.pages.branch,
+        "--project-name", target.project,
+        "--branch", target.branch,
     ], { capture: true });
-    return pagesOrigin();
+    return pagesOrigin(target);
 }
 
 export function deleteWorker() {
@@ -547,6 +580,32 @@ export function start() {
         pagesUrl,
     });
     console.log(`Started: ${pagesUrl} -> ${workerUrl}`);
+}
+
+// Public staging Pages project (e.g. likeabus-staging.pages.dev). It uploads
+// the same static build but keeps its own artifact directory so a running
+// local server (which rewrites config.js to /v1) cannot contaminate it.
+export function deployStaging() {
+    const target = stagingTarget();
+    if (!target) throw new Error("cloudflare/config.json has no staging.project");
+    ensureWrangler();
+    ensureLogin();
+    const phase = loadState().phase;
+    const kvNamespaceId = ensureKvNamespace();
+    // The staging site shares the production Worker. Redeploy it in the same
+    // enabled/disabled state so ALLOWED_ORIGINS picks up the staging origin.
+    const workerUrl = deployWorker(phase !== "stopped");
+    const pagesDir = buildPagesSite("staging-pages");
+    const pagesUrl = deployPages(pagesDir, target);
+    saveState({
+        stagingPagesProject: target.project,
+        stagingPagesUrl: pagesUrl,
+        kvNamespaceId,
+        workerName: config.worker.name,
+        workerUrl,
+    });
+    console.log(`Staging: ${pagesUrl} -> ${workerUrl}`);
+    return pagesUrl;
 }
 
 export function stop() {

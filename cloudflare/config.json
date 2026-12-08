@@ -11,6 +11,11 @@
     "serviceEnabledVar": "SERVICE_ENABLED",
     "kvBinding": "TOPOLOGY"
   },
+  "staging": {
+    "project": "likeabus-staging",
+    "branch": "main",
+    "publicUrl": "https://likeabus-staging.pages.dev"
+  },
   "pages": {
     "project": "likestop-prototype",
     "branch": "main",

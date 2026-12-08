@@ -755,6 +755,12 @@ Two static targets are supported:
   ignored `cloudflare/.dev.vars`. `stop` switches both to maintenance mode. Change
   `pages.project` or `worker.name` in `cloudflare/config.json` to use a different
   `pages.dev` or `workers.dev` name, then rerun `setup` and `start`.
+- **Staging Pages:** `npm --prefix cloudflare run staging` uploads the same static build to
+  the `staging.project` from `cloudflare/config.json` (**likeabus-staging.pages.dev**) and
+  redeploys the shared Worker so the staging origin is allowed. It needs the same
+  `wrangler login`/credentials as `start`. For non-interactive use, put
+  `CLOUDFLARE_API_TOKEN` in the ignored `cloudflare/.dev.vars`, or add
+  `"apiToken": "…"` to `cloudflare/config.local.json`.
 - **Custom domain `likeabus.app`:** add proxied CNAME records for `@` and `www` pointing to
   `likestop-prototype.pages.dev`. Pages then issues the certificate and serves the app at
   `https://likeabus.app/`.
